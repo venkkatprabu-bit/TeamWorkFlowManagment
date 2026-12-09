@@ -1,22 +1,23 @@
-
 import express from "express";
 import cors from "cors";
 
+import authRoutes from "./routes/authRoutes.js";
+
 const app = express();
 
-// Allow requests from the Angular development server
 app.use(cors({
-  origin: "http://localhost:4200"
+    origin: "http://localhost:4200"
 }));
 
-// Parse incoming JSON requests
 app.use(express.json());
 
+// Authentication routes
+app.use("/api/auth", authRoutes);
 
 app.get("/", (req, res) => {
-  res.json({
-    message: "Welcome to TeamFlow API"
-  });
+    res.json({
+        message: "Welcome to TeamFlow API"
+    });
 });
 
 export default app;
