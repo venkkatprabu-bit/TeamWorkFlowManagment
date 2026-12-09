@@ -1,5 +1,6 @@
 import express from "express";
 import cors from "cors";
+import teamRoutes from "./routes/teamRoutes.js";
 
 import authRoutes from "./routes/authRoutes.js";
 
@@ -20,4 +21,14 @@ app.get("/", (req, res) => {
     });
 });
 
+import authMiddleware from "./middleware/authMiddleware.js";
+
+app.get("/api/protected", authMiddleware, (req, res) => {
+    res.status(200).json({
+        message: "You accessed a protected route!",
+        user: req.user
+    });
+});
+
+app.use("/api/teams", teamRoutes);
 export default app;
