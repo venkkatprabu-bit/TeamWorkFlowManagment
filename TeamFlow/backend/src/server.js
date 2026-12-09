@@ -7,13 +7,15 @@ const PORT = process.env.PORT || 5000;
 async function startServer() {
     try {
         const result = await pool.query(`
-            SELECT
-                current_database() AS database,
-                current_schema() AS schema,
-                current_user AS username,
-                inet_server_port() AS port,
-                to_regclass('public.users') AS users_table
-        `);
+        SELECT
+            current_database() AS database,
+            current_schema() AS schema,
+            current_user AS username,
+            inet_server_addr() AS server_address,
+            inet_server_port() AS port,
+            current_setting('search_path') AS search_path,
+            to_regclass('public.users') AS users_table`
+        );
 
         console.log("DATABASE DIAGNOSTICS:");
         console.log(result.rows[0]);
