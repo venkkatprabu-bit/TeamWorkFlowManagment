@@ -1,246 +1,134 @@
-TeamFlow -- Development Progress & Implementation Log
-Purpose: This document tracks the work completed on TeamFlow, the
-decisions made, and the remaining implementation tasks. Update it as
-development progresses.
+﻿# TeamFlow Development Log
 
-### 1. Project Overview
-Project: TeamFlow -- Team Project Management System
+Purpose: Track the implementation, decisions, verification status, and remaining work for TeamFlow.
 
-Technology stack - Frontend: Angular - Backend: Node.js,
-Express.js - Database: PostgreSQL - Authentication: bcrypt and
-JSON Web Tokens (JWT)
+## Project overview
 
-The system is intended to support teams, projects, tasks, user roles,
-and activity tracking.
-### 2. Backend Setup
-Completed
-- [x] Initialized the Node.js backend.
-- [x] Configured the project to use ES modules ("type": "module").
-- [x] Installed the core backend dependencies:
-  - express
-  - pg
-  - dotenv
-  - cors
-- [x] Installed nodemon as a development dependency.
-- [x] Added development and start scripts in package.json.
-- [x] Added .env and node_modules/ to .gitignore.
-- [x] Configured the PostgreSQL connection using pg.Pool.
-- [x] Configured Express JSON parsing and CORS.
-- [x] Started the backend successfully on port 5000.
+TeamFlow is a team project management system. The repository currently contains a Node.js/Express backend using PostgreSQL, JWT, and bcrypt. The intended client is Angular, but no frontend source files are currently present in this project tree.
 
-### Current backend structure
-backend/
-├── src/
-│   ├── config/
-│   │   └── db.js
-│   ├── controllers/
-│   │   └── authController.js
-│   ├── middleware/
-│   │   └── authMiddleware.js
-│   ├── routes/
-│   │   └── authRoutes.js
-│   ├── app.js
-│   └── server.js
-├── .env
-├── .gitignore
-└── package.json
-This structure will grow as additional features are implemented.
+## Current repository structure
 
+```text
+TeamFlow/
+  docs/TEAMFLOW_DEVELOPMENT_LOG.md
+  backend/
+    package.json
+    package-lock.json
+    src/
+      app.js
+      server.js
+      config/db.js
+      controllers/
+        authController.js
+        projectController.js
+        teamController.js
+      middleware/
+        authMiddleware.js
+        roleMiddleware.js
+      routes/
+        authRoutes.js
+        projectRoutes.js
+        teamRoutes.js
+```
 
-### 3. PostgreSQL Database
-Completed
-- [x] Created the teamflow_db database.
-- [x] Created the following six tables in the intended database:
-  - users
-  - teams
-  - team_members
-  - projects
-  - tasks
-  - activity_logs
-- [x] Confirmed that the backend can connect to PostgreSQL.
-- [x] Confirmed that the public.users table is visible to the
-  backend.
-Database connection issue resolved
-During setup, two databases with very similar names were present. The
-backend was initially connected to the wrong database, which caused
-PostgreSQL to report that the users relation did not exist.
+## Backend foundation
 
-The connection configuration was corrected to point to the database
-containing the six project tables. The diagnostic query then returned
-users_table: 'users'.
+Implemented in source:
 
-Important: Keep the correct database name in .env. Do not commit
-database credentials.
+- Express application with JSON request parsing and CORS restricted to `http://localhost:4200`.
+- PostgreSQL connection pool configured from `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, and `DB_NAME`.
+- Startup database diagnostic query and server listener (default port 5000).
+- ES module imports and `start`/`dev` scripts.
+- Root API welcome endpoint at `GET /`.
 
-### 4. User Registration
-Endpoint: POST /api/auth/register
-Implemented
-- [x] Accepts name, email, and password.
-- [x] Validates that all required fields are supplied.
-- [x] Enforces a minimum password length of eight characters.
-- [x] Normalizes the email by trimming whitespace and converting it to
-  lowercase.
-- [x] Checks whether the email is already registered.
-- [x] Hashes the password using bcrypt with a work factor of 12.
-- [x] Inserts the new user into PostgreSQL.
-- [x] Returns the created user's ID, name, email, and creation
-  timestamp.
-- [x] Handles duplicate email and server errors.
-Verification
-- [x] Tested successfully in Postman.
-- [x] Received 201 Created.
-- [x] Received the message User registered successfully.
-The API response does not return the stored password hash.
+Historical development notes report that PostgreSQL connectivity and the `teamflow_db` schema were verified. The current workspace inspection did not connect to the database or independently verify schema state. Keep credentials in an untracked `.env` file.
 
-### 5. User Login and JWT Generation
-Endpoint: POST /api/auth/login
-Implemented
-- [x] Accepts email and password.
-- [x] Validates that both fields are supplied.
-- [x] Normalizes the email.
-- [x] Retrieves the matching user from PostgreSQL.
-- [x] Uses bcrypt.compare() to compare the submitted password with
-  the stored password hash.
-- [x] Returns 401 Unauthorized for invalid credentials.
-- [x] Generates a JWT using jwt.sign().
-- [x] Includes the user's ID and email in the JWT payload.
-- [x] Uses JWT_SECRET from the environment configuration.
-- [x] Configures token expiry using JWT_EXPIRES_IN (with a one-day
-  fallback in the current controller).
-- [x] Returns the token and safe user details after successful login.
-Dependencies and environment configuration
-The jsonwebtoken package was installed.
+## Authentication
 
-The backend .env file includes configuration values for: -
-JWT_SECRET - JWT_EXPIRES_IN
+Endpoints:
 
-Use a long, randomly generated secret. Keep .env private and excluded
-from version control.
-Verification
-- [x] Tested successfully in Postman.
-- [x] Received 200 OK and Login successful.
-- [x] Confirmed that a JWT was returned.
+| Method | Endpoint | Behavior |
+| --- | --- | --- |
+| POST | `/api/auth/register` | Validates required values and minimum password length, normalizes email, hashes the password, and inserts a user. |
+| POST | `/api/auth/login` | Normalizes email, checks the password hash, and returns a JWT and safe user details. |
+| GET | `/api/protected` | Temporary JWT middleware demonstration route. |
 
-### 6. JWT Authentication Middleware
-File: src/middleware/authMiddleware.js
-Implemented
-- [x] Reads the Authorization request header.
-- [x] Requires the Bearer token scheme.
-- [x] Extracts the JWT from the header.
-- [x] Calls jwt.verify() with the configured secret.
-- [x] Rejects missing, invalid, or expired tokens with
-  401 Unauthorized.
-- [x] Attaches the decoded token payload to req.user.
-- [x] Calls next() when token verification succeeds.
-Temporary protected test endpoint
-Endpoint: GET /api/protected
+Authentication middleware requires a bearer token, verifies it using `JWT_SECRET`, and attaches the decoded payload to `req.user`. The login token uses `JWT_EXPIRES_IN` or a one-day default.
 
-A temporary route was added to test the middleware.
-Verification
-- [x] Request with a valid bearer token returned 200 OK.
-- [x] The response included the decoded user information.
-- [x] Request without a token returned 401 Unauthorized with
-  Access denied. No token provided.
-Cleanup note: Remove the temporary /api/protected route after the
-middleware has been applied to the actual protected application routes.
+Historical notes report successful Postman checks for registration, login, and the temporary protected route. Those results are preserved as historical reports and were not rerun during this source inspection.
 
-### 7. Concepts Covered
-The following concepts have been discussed during implementation:
-- Express routes, controllers, and middleware.
-- PostgreSQL connection pooling and database selection.
-- Password hashing with bcrypt.
-- Difference between bcrypt.hash() and bcrypt.compare().
-- JWT creation with jwt.sign().
-- JWT verification with jwt.verify().
-- JWT payload, signature, issued-at (iat), and expiry (exp).
-- Why tokens need an expiry time.
-- Why a valid JWT does not automatically grant every permission.
-- Difference between authentication and authorization.
-- Why a stolen token can be used until it expires or is otherwise
-  revoked.
-- Why logout and token revocation require additional handling in a
-  stateless JWT setup.
+## Team APIs
 
-### 8. Pending Work / Development Roadmap
-The items below are planned work, not completed features. Mark each item
-complete only after implementation and testing.
-Authentication and authorization
-- [ ] Test invalid and expired JWT scenarios.
-- [x] Implement role-based authorization (RBAC) with team-scoped role checks.
-- [x] Define and enforce permissions for Admin, Team Lead, and Member roles for the implemented team-member APIs.
-- [x] Retrieve roles from the server-side team_members table using both user_id and team_id.
-- [x] Apply authentication and authorization middleware to the implemented team routes.
-- [ ] Remove the temporary protected test endpoint.
-- [ ] Design and implement logout/session revocation.
-- [ ] Consider short-lived access tokens and refresh-token
-  rotation/revocation.
-- [ ] Review secure token storage and cookie/CSRF protections before
-  production deployment.
-Teams
-- [x] Implement team creation; the creator is inserted as an admin in team_members.
-- [ ] Implement team listing and team details.
-- [x] Implement adding existing registered users to a team (Admin only).
-- [ ] Implement removing team members.
-- [x] Enforce team membership and role permissions for adding members and viewing member lists.
-Projects
-- [ ] Implement project creation.
-- [ ] Implement project listing and details.
-- [ ] Implement project updates and deletion.
-- [ ] Enforce team-level access control.
-Tasks
-- [ ] Implement task creation.
-- [ ] Implement task listing and filtering.
-- [ ] Implement task assignment.
-- [ ] Implement task status and priority updates.
-- [ ] Implement task updates and deletion.
-- [ ] Enforce permissions for task actions.
-Activity tracking
-- [ ] Record relevant user actions in activity_logs.
-- [ ] Implement activity history retrieval.
-- [ ] Restrict activity history to authorized users.
-Frontend integration
-- [ ] Connect Angular registration and login forms to the backend.
-- [ ] Handle authentication state in the frontend.
-- [ ] Add route guards for frontend navigation.
-- [ ] Connect team, project, and task screens to backend APIs.
-- [ ] Handle API errors and expired sessions.
-Quality and delivery
-- [ ] Add request validation consistently across APIs.
-- [ ] Add centralized error handling.
-- [ ] Test success and failure cases for each endpoint.
-- [ ] Add API documentation.
-- [ ] Review security, configuration, and deployment requirements.
-- [ ] Prepare project documentation and setup instructions.
+All team routes require a valid JWT except where noted. Team role checks query `team_members` by both authenticated user ID and requested team ID.
 
-### 9. API Endpoints Implemented So Far
-Method	Endpoint	Purpose	Status
-POST	/api/auth/register	Register a user	Completed and tested
-POST	/api/auth/login	Authenticate a user and issue a JWT	Completed and tested
-GET	/api/protected	Temporary JWT middleware test	Tested; remove after integration
-POST	/api/teams	Create a team and add creator as admin	Completed and tested
-POST	/api/teams/:teamId/members	Add an existing user as member or lead	Completed and tested; Admin only
-GET	/api/teams/:teamId/members	Retrieve team members	Completed and tested; Admin, Lead, and Member
+| Method | Endpoint | Access in source |
+| --- | --- | --- |
+| POST | `/api/teams` | Authenticated user; creator becomes admin. |
+| GET | `/api/teams/my-teams` | Authenticated user; returns their teams and membership roles. |
+| GET | `/api/teams/:teamId` | Team admin, lead, or member. |
+| GET | `/api/teams/:teamId/members` | Team admin, lead, or member. |
+| POST | `/api/teams/:teamId/members` | Team admin; adds an existing user as member or lead. |
+| DELETE | `/api/teams/:teamId/members/:userId` | Team admin; removes a member or lead, but protects admins from removal by this handler. |
 
+Historical notes report successful tests for team creation, adding members, and retrieving member lists, including authorization failures. The listing, details, and removal handlers are present in source; no new verification was run as part of this update.
 
-Team API authorization test results
-- [x] Team admin successfully added a registered user.
-- [x] A team member attempting to add another user received 403 Forbidden.
-- [x] Admin, Lead, and Member of the requested team successfully retrieved its member list (200 OK).
-- [x] A user outside the requested team received 403 Forbidden when retrieving its member list.
-- [x] A request without a JWT received 401 Unauthorized.
-Important authorization behavior: Roles are team-specific. A user may have different roles in different teams. Authorization checks the authenticated user ID together with the requested team ID; being an admin in one team does not grant admin permissions in another.
+## Project APIs
 
-### 10. Development Update Rules
-Update this document whenever a feature or meaningful development task
-is completed.
+All project routes require a JWT and a team-scoped role check.
 
-For each update: 1. Add the completed task under the relevant section.
-2. Mark its checklist item as complete only after testing. 3. Add new
-pending tasks when requirements become clear. 4. Record important
-technical decisions and issues resolved. 5. Record the relevant API
-endpoint and its test result when an API is completed. 6. Do not mark
-planned or partially implemented work as completed.
-Progress status
-Completed so far: Backend foundation, PostgreSQL connection, registration and login, JWT authentication, team creation, team-scoped RBAC, adding team members, and retrieving team members. All listed team-member API authorization tests have passed.
+| Method | Endpoint | Access in source |
+| --- | --- | --- |
+| POST | `/api/teams/:teamId/projects` | Admin or lead; creates a project. |
+| GET | `/api/teams/:teamId/projects` | Admin, lead, or member; lists team projects. |
+| GET | `/api/teams/:teamId/projects/:projectId` | Admin, lead, or member; returns a project in that team. |
+| PUT | `/api/teams/:teamId/projects/:projectId` | Admin or lead; updates project fields. |
+| DELETE | `/api/teams/:teamId/projects/:projectId` | Admin or lead; deletes a project. |
 
-Current next task: Implement team listing/details and member removal, then proceed to project APIs.
+The controller checks required project names, date inputs, and team/project association for project detail, update, and delete queries. These handlers are implemented in source; endpoint behavior has not been independently tested during this update.
+
+## Dependency and implementation findings
+
+- `authController.js` imports `bcrypt`, but `bcrypt` is not declared in `TeamFlow/backend/package.json`. It appears in the repository-root `package.json`, which does not make it a declared backend dependency for a clean backend install. Add it to the backend manifest and refresh its lockfile before relying on isolated backend installation.
+- The backend package manifest does not declare a test suite; its `test` script currently prints that no tests are configured.
+- `GET /api/protected` is still registered in `app.js`; remove it when no longer needed for development.
+- Several controllers have basic input checks, but validation and error handling are not centralized. `createTeam` acquires a database client before entering its `try` block, so a connection acquisition failure is not handled by that controller's catch block.
+- No task routes/controllers, activity-log routes/controllers, database migration/schema files, or Angular frontend source files were found in the inspected `TeamFlow` tree.
+- The current source tree contains project controller and route files; they were absent in an earlier inspection and have since appeared as untracked workspace files. Preserve and commit them with the intended project changes.
+
+## Roadmap
+
+### Authentication and security
+
+- [ ] Verify invalid and expired JWT behavior.
+- [ ] Remove the temporary protected test endpoint when development testing is complete.
+- [ ] Design logout/session revocation and refresh-token rotation if required.
+- [ ] Review token storage, cookie/CSRF protections, and production configuration.
+- [ ] Declare `bcrypt` in the backend package manifest and update the lockfile.
+
+### Teams and projects
+
+- [x] Team creation and creator membership as admin (implemented).
+- [x] List the authenticated user's teams (implemented).
+- [x] Retrieve team details and member lists (implemented).
+- [x] Add existing users as team members or leads (implemented).
+- [x] Remove team members/leads while protecting admin memberships (implemented).
+- [x] Create, list, retrieve, update, and delete projects (implemented).
+- [ ] Verify all team and project success, validation, and authorization paths.
+
+### Tasks and activity
+
+- [ ] Implement task creation, listing/filtering, assignment, updates, status/priority changes, and deletion.
+- [ ] Enforce team-scoped permissions for task actions.
+- [ ] Record relevant actions in `activity_logs` and expose authorized activity history.
+
+### Frontend and delivery
+
+- [ ] Implement or locate the Angular frontend and connect authentication and application screens to the API.
+- [ ] Handle authentication state, protected navigation, API errors, and expired sessions in the frontend.
+- [ ] Add consistent request validation and centralized error handling.
+- [ ] Add automated endpoint tests and API documentation.
+- [ ] Document database setup, environment configuration, and deployment requirements.
+
+## Update policy
+
+Record implementation separately from verification. Mark an item implemented when source code exists; record it as verified only after running the relevant checks. Preserve historical test results with their stated context, and do not present them as newly rerun results.
