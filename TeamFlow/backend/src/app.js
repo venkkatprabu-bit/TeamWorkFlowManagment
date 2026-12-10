@@ -3,6 +3,8 @@ import cors from "cors";
 import teamRoutes from "./routes/teamRoutes.js";
 import projectRoutes from "./routes/projectRoutes.js";
 import authRoutes from "./routes/authRoutes.js";
+import taskRoutes from "./routes/taskRoutes.js";
+
 
 const app = express();
 
@@ -32,4 +34,5 @@ app.get("/api/protected", authMiddleware, (req, res) => {
 
 app.use("/api/teams", teamRoutes);
 app.use("/api", projectRoutes);
+app.use("/api", taskRoutes);
 export default app;
