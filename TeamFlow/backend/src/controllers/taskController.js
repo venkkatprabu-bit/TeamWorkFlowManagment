@@ -81,25 +81,58 @@ export const createTask = async (req, res) => {
             }
         }
 
-        const result = await pool.query(
-            `INSERT INTO tasks
-                (project_id, title, description, assigned_to, priority, due_date)
-             VALUES ($1, $2, $3, $4, $5, $6)
-             RETURNING *`,
-            [
-                projectId,
-                title.trim(),
-                description || null,
-                assigned_to ?? null,
-                priority ?? "medium",
-                due_date ?? null
-            ]
-        );
+        
+        const client = await pool.connect();
 
-        return res.status(201).json({
-            message: "Task created successfully",
-            task: result.rows[0]
-        });
+        try {
+            // Start transaction
+            await client.query("BEGIN");
+
+            // Create task
+            const result = await client.query(
+                `INSERT INTO tasks
+                    (project_id, title, description, assigned_to, priority, due_date)
+                VALUES ($1, $2, $3, $4, $5, $6)
+                RETURNING *`,
+                [
+                    projectId,
+                    title.trim(),
+                    description || null,
+                    assigned_to ?? null,
+                    priority ?? "medium",
+                    due_date ?? null
+                ]
+            );
+
+            // Record task creation activity
+            const task = result.rows[0];
+            await client.query(
+            `INSERT INTO activity_logs (task_id, project_id, user_id, action)
+            VALUES ($1, $2, $3, $4)`,
+            [
+                task.id,
+                projectId,
+                req.user.id,
+                `Created task: ${task.title}`
+            ]
+            );
+
+            // Commit transaction
+            await client.query("COMMIT");
+
+            return res.status(201).json({
+                message: "Task created successfully",
+                task
+            });
+
+        } catch (error) {
+            await client.query("ROLLBACK");
+            throw error;
+
+        } finally {
+            client.release();
+        }
+
 
     } catch (error) {
         console.error("Create task error:", error);
@@ -212,188 +245,274 @@ export const getTaskById = async (req, res) => {
     }
 };
 
+    export const updateTask = async (req, res) => {
+        const client = await pool.connect();
+
+        try {
+            const teamId = Number(req.params.teamId);
+            const projectId = Number(req.params.projectId);
+            const taskId = Number(req.params.taskId);
+
+            const {
+                title,
+                description,
+                assigned_to,
+                status,
+                priority,
+                due_date
+            } = req.body;
+
+            await client.query("BEGIN");
+
+            // Fetch existing task and verify team/project ownership
+            const taskResult = await client.query(
+                `SELECT t.*
+                FROM tasks t
+                JOIN projects p ON t.project_id = p.id
+                WHERE t.id = $1
+                AND t.project_id = $2
+                AND p.team_id = $3
+                FOR UPDATE OF t`,
+                [taskId, projectId, teamId]
+            );
+
+            if (taskResult.rows.length === 0) {
+                await client.query("ROLLBACK");
+                return res.status(404).json({
+                    message: "Task not found in this project"
+                });
+            }
+
+            const oldTask = taskResult.rows[0];
+
+            // Validate title
+            if (title !== undefined &&
+                (typeof title !== "string" || !title.trim())) {
+                await client.query("ROLLBACK");
+                return res.status(400).json({
+                    message: "Task title cannot be empty"
+                });
+            }
+
+            // Validate status
+            const validStatuses = ["todo", "in_progress", "done"];
+
+            if (status !== undefined && !validStatuses.includes(status)) {
+                await client.query("ROLLBACK");
+                return res.status(400).json({
+                    message: "Invalid task status"
+                });
+            }
+
+            // Validate priority
+            const validPriorities = ["low", "medium", "high"];
+
+            if (priority !== undefined &&
+                !validPriorities.includes(priority)) {
+                await client.query("ROLLBACK");
+                return res.status(400).json({
+                    message: "Invalid task priority"
+                });
+            }
+
+            // Validate assigned user
+            if (assigned_to !== undefined && assigned_to !== null) {
+                if (!Number.isInteger(assigned_to) || assigned_to <= 0) {
+                    await client.query("ROLLBACK");
+                    return res.status(400).json({
+                        message: "Invalid assigned user ID"
+                    });
+                }
+
+                const memberResult = await client.query(
+                    `SELECT user_id
+                    FROM team_members
+                    WHERE team_id = $1 AND user_id = $2`,
+                    [teamId, assigned_to]
+                );
+
+                if (memberResult.rows.length === 0) {
+                    await client.query("ROLLBACK");
+                    return res.status(400).json({
+                        message: "Assigned user is not a member of this team"
+                    });
+                }
+            }
+
+            // Validate due date
+            if (due_date !== undefined && due_date !== null) {
+                if (
+                    typeof due_date !== "string" ||
+                    !/^\d{4}-\d{2}-\d{2}$/.test(due_date) ||
+                    !Number.isFinite(Date.parse(due_date)) ||
+                    new Date(due_date).toISOString().slice(0, 10) !== due_date
+                ) {
+                    await client.query("ROLLBACK");
+                    return res.status(400).json({
+                        message: "Invalid due date. Use YYYY-MM-DD format"
+                    });
+                }
+            }
+
+            // Update task
+            const result = await client.query(
+                `UPDATE tasks
+                SET
+                    title = COALESCE($1, title),
+                    description = CASE WHEN $2::boolean THEN $3 ELSE description END,
+                    assigned_to = CASE WHEN $4::boolean THEN $5 ELSE assigned_to END,
+                    status = COALESCE($6, status),
+                    priority = COALESCE($7, priority),
+                    due_date = CASE WHEN $8::boolean THEN $9 ELSE due_date END
+                WHERE id = $10 AND project_id = $11
+                RETURNING *`,
+                [
+                    title !== undefined ? title.trim() : null,
+                    description !== undefined,
+                    description ?? null,
+                    assigned_to !== undefined,
+                    assigned_to ?? null,
+                    status ?? null,
+                    priority ?? null,
+                    due_date !== undefined,
+                    due_date ?? null,
+                    taskId,
+                    projectId
+                ]
+            );
+
+            const updatedTask = result.rows[0];
+
+            // Identify exactly which fields changed
+            const changes = [];
+
+            const fields = [
+                ["title", "Title"],
+                ["description", "Description"],
+                ["assigned_to", "Assignee"],
+                ["status", "Status"],
+                ["priority", "Priority"],
+                ["due_date", "Due date"]
+            ];
+
+            for (const [field, label] of fields) {
+                if (
+                    oldTask[field] !== updatedTask[field] &&
+                    String(oldTask[field] ?? null) !== String(updatedTask[field] ?? null)
+                ) {
+                    changes.push(
+                        `${label} changed from ${oldTask[field] ?? "None"} to ${updatedTask[field] ?? "None"}`
+                    );
+                }
+            }
+
+            // Insert activity only if something actually changed
+            if (changes.length > 0) {
+                await client.query(
+                `INSERT INTO activity_logs (task_id, project_id, user_id, action)
+                VALUES ($1, $2, $3, $4)`,
+                [
+                    taskId,
+                    projectId,
+                    req.user.id,
+                    changes.join("; ")
+                ]
+            );
+            }
+
+            await client.query("COMMIT");
+
+            return res.status(200).json({
+                message: "Task updated successfully",
+                task: updatedTask,
+                changes
+            });
+
+        } catch (error) {
+            await client.query("ROLLBACK");
+
+            console.error("Update task error:", error);
+
+            return res.status(500).json({
+                message: "Internal server error"
+            });
+
+        } finally {
+            client.release();
+        }
+    };
 
 
-export const updateTask = async (req, res) => {
+
+export const deleteTask = async (req, res) => {
+    const client = await pool.connect();
+
     try {
         const teamId = Number(req.params.teamId);
         const projectId = Number(req.params.projectId);
         const taskId = Number(req.params.taskId);
 
-        const {
-            title,
-            description,
-            assigned_to,
-            status,
-            priority,
-            due_date
-        } = req.body;
+        await client.query("BEGIN");
 
-        // Check whether the task exists in this project and team
-        const taskResult = await pool.query(
-            `SELECT t.id
+        // Verify task belongs to the specified project and team
+        const taskResult = await client.query(
+            `SELECT t.*
              FROM tasks t
              JOIN projects p ON t.project_id = p.id
              WHERE t.id = $1
              AND t.project_id = $2
-             AND p.team_id = $3`,
+             AND p.team_id = $3
+             FOR UPDATE OF t`,
             [taskId, projectId, teamId]
         );
 
         if (taskResult.rows.length === 0) {
+            await client.query("ROLLBACK");
+
             return res.status(404).json({
                 message: "Task not found in this project"
             });
         }
 
-        // Validate title
-        if (title !== undefined &&
-            (typeof title !== "string" || !title.trim())) {
-            return res.status(400).json({
-                message: "Task title cannot be empty"
-            });
-        }
+        const task = taskResult.rows[0];
 
-        // Validate status
-        const validStatuses = ["todo", "in_progress", "done"];
-
-        if (status !== undefined && !validStatuses.includes(status)) {
-            return res.status(400).json({
-                message: "Invalid task status"
-            });
-        }
-
-        // Validate priority
-        const validPriorities = ["low", "medium", "high"];
-
-        if (priority !== undefined &&
-            !validPriorities.includes(priority)) {
-            return res.status(400).json({
-                message: "Invalid task priority"
-            });
-        }
-
-        // Validate assigned user
-        if (assigned_to !== undefined && assigned_to !== null) {
-            if (!Number.isInteger(assigned_to) || assigned_to <= 0) {
-                return res.status(400).json({
-                    message: "Invalid assigned user ID"
-                });
-            }
-
-            const memberResult = await pool.query(
-                `SELECT user_id
-                 FROM team_members
-                 WHERE team_id = $1 AND user_id = $2`,
-                [teamId, assigned_to]
-            );
-
-            if (memberResult.rows.length === 0) {
-                return res.status(400).json({
-                    message: "Assigned user is not a member of this team"
-                });
-            }
-        }
-
-        // Validate due date
-        if (due_date !== undefined && due_date !== null) {
-            if (
-                typeof due_date !== "string" ||
-                !/^\d{4}-\d{2}-\d{2}$/.test(due_date) ||
-                !Number.isFinite(Date.parse(due_date)) ||
-                new Date(due_date).toISOString().slice(0, 10) !== due_date
-            ) {
-                return res.status(400).json({
-                    message: "Invalid due date. Use YYYY-MM-DD format"
-                });
-            }
-        }
-
-        // Update task while preserving fields not supplied
-        const result = await pool.query(
-            `UPDATE tasks
-             SET
-                title = COALESCE($1, title),
-                description = CASE
-                    WHEN $2::boolean THEN $3
-                    ELSE description
-                END,
-                assigned_to = CASE
-                    WHEN $4::boolean THEN $5
-                    ELSE assigned_to
-                END,
-                status = COALESCE($6, status),
-                priority = COALESCE($7, priority),
-                due_date = CASE
-                    WHEN $8::boolean THEN $9
-                    ELSE due_date
-                END
-             WHERE id = $10 AND project_id = $11
-             RETURNING *`,
+        // Record deletion activity before deleting the task
+        await client.query(
+            `INSERT INTO activity_logs (task_id, project_id, user_id, action)
+            VALUES ($1, $2, $3, $4)`,
             [
-                title !== undefined ? title.trim() : null,
-                description !== undefined,
-                description ?? null,
-                assigned_to !== undefined,
-                assigned_to ?? null,
-                status ?? null,
-                priority ?? null,
-                due_date !== undefined,
-                due_date ?? null,
                 taskId,
-                projectId
+                projectId,
+                req.user.id,
+                `Deleted task: ${task.title}`
             ]
         );
 
-        return res.status(200).json({
-            message: "Task updated successfully",
-            task: result.rows[0]
-        });
-
-    } catch (error) {
-        console.error("Update task error:", error);
-
-        return res.status(500).json({
-            message: "Internal server error"
-        });
-    }
-};
-
-
-export const deleteTask = async (req, res) => {
-    try {
-        const teamId = Number(req.params.teamId);
-        const projectId = Number(req.params.projectId);
-        const taskId = Number(req.params.taskId);
-
-        // Verify that the task belongs to this project and team
-        const result = await pool.query(
-            `DELETE FROM tasks t
-             USING projects p
-             WHERE t.project_id = p.id
-             AND t.id = $1
-             AND p.id = $2
-             AND p.team_id = $3
-             RETURNING t.*`,
-            [taskId, projectId, teamId]
+        // Delete task
+        await client.query(
+            `DELETE FROM tasks
+             WHERE id = $1 AND project_id = $2`,
+            [taskId, projectId]
         );
 
-        if (result.rows.length === 0) {
-            return res.status(404).json({
-                message: "Task not found in this project"
-            });
-        }
+        await client.query("COMMIT");
 
         return res.status(200).json({
             message: "Task deleted successfully",
-            deleted_task: result.rows[0]
+            deleted_task: task
         });
 
     } catch (error) {
+        await client.query("ROLLBACK");
+
         console.error("Delete task error:", error);
 
         return res.status(500).json({
             message: "Internal server error"
         });
+
+    } finally {
+        client.release();
     }
 };
+

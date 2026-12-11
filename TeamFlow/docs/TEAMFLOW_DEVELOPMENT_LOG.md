@@ -22,6 +22,7 @@ TeamFlow/
         authController.js
         projectController.js
         teamController.js
+        taskController.js
       middleware/
         authMiddleware.js
         roleMiddleware.js
@@ -29,6 +30,7 @@ TeamFlow/
         authRoutes.js
         projectRoutes.js
         teamRoutes.js
+        taskRoutes.js
 ```
 
 ## Backend foundation
@@ -92,7 +94,7 @@ The controller checks required project names, date inputs, and team/project asso
 - The backend package manifest does not declare a test suite; its `test` script currently prints that no tests are configured.
 - `GET /api/protected` is still registered in `app.js`; remove it when no longer needed for development.
 - Several controllers have basic input checks, but validation and error handling are not centralized. `createTeam` acquires a database client before entering its `try` block, so a connection acquisition failure is not handled by that controller's catch block.
-- No task routes/controllers, activity-log routes/controllers, database migration/schema files, or Angular frontend source files were found in the inspected `TeamFlow` tree.
+- At the time of the earlier inspection, no task routes/controllers were present. The task module has since been added; activity-log routes/controllers, database migration/schema files, and Angular frontend source files were not found in the inspected `TeamFlow` tree.
 - The current source tree contains project controller and route files; they were absent in an earlier inspection and have since appeared as untracked workspace files. Preserve and commit them with the intended project changes.
 
 ## Roadmap
@@ -117,8 +119,8 @@ The controller checks required project names, date inputs, and team/project asso
 
 ### Tasks and activity
 
-- [ ] Implement task creation, listing/filtering, assignment, updates, status/priority changes, and deletion.
-- [ ] Enforce team-scoped permissions for task actions.
+- [x] Implement task creation, listing by project, retrieval by ID, updates, and deletion (implemented and API-tested; see 11 December 2026 entry).
+- [x] Enforce team-scoped task permissions: Admin and Lead can create/update/delete; Admin, Lead, and Member can view tasks.
 - [ ] Record relevant actions in `activity_logs` and expose authorized activity history.
 
 ### Frontend and delivery
@@ -132,3 +134,42 @@ The controller checks required project names, date inputs, and team/project asso
 ## Update policy
 
 Record implementation separately from verification. Mark an item implemented when source code exists; record it as verified only after running the relevant checks. Preserve historical test results with their stated context, and do not present them as newly rerun results.
+
+## Progress entry — 11 December 2026
+
+Timestamp: 9:39 AM IST (Asia/Kolkata)
+
+### Task Management Module Completed
+
+Implemented and successfully tested the task APIs under `/api/teams/:teamId/projects/:projectId/tasks`:
+
+- **Create Task — POST** `/api/teams/:teamId/projects/:projectId/tasks`
+- **Get All Tasks by Project — GET** `/api/teams/:teamId/projects/:projectId/tasks`
+- **Get Task by ID — GET** `/api/teams/:teamId/projects/:projectId/tasks/:taskId`
+- **Update Task — PUT** `/api/teams/:teamId/projects/:projectId/tasks/:taskId`
+- **Delete Task — DELETE** `/api/teams/:teamId/projects/:projectId/tasks/:taskId`
+
+Implementation includes JWT authentication, team-scoped role authorization, PostgreSQL persistence, and checks that the task's project belongs to the requested team. Admins and Leads may create, update, and delete tasks; Admins, Leads, and Members may view them. Task input validation covers title, priority, status, assigned user, and due date. The API test cases passed successfully.
+
+### Git Branch Synchronization
+
+- Completed the Task Management APIs on the `testing` branch (`a5a1fd2`, “Completed task management APIs”).
+- Merged the completed `testing` branch into local `main`.
+- The initial push was rejected as non-fast-forward because GitHub's `main` included the additional Pull Request #1 merge commit (`ef61b0e`).
+- Fetched the latest remote changes and merged `origin/main` into local `main`.
+- Created merge commit `56f7c6c` with message `Merge remote-tracking branch 'origin/main'`.
+- Related history: `71009fd` — “implemented project creation and updation mechanism”; `b580c5d` — “mplemented authentication and team management APIs”; `ef61b0e` — “Merge pull request #1 from venkkatprabu-bit/testing”.
+- Git status checked on 11 December 2026: local `main` is at `56f7c6c`, matching `origin/main` (0 ahead, 0 behind); local `testing` is at `a5a1fd2`, matching `origin/testing` (0 ahead, 0 behind). This records the current local tracking-ref state; no new fetch or push was run during this log update.
+
+### Current Project Progress
+
+Implemented and tested backend modules:
+
+- Backend setup and PostgreSQL connection.
+- User registration and login.
+- JWT authentication.
+- Team management and role-based access control.
+- Project CRUD.
+- Task CRUD.
+
+Activity Logs implementation has not started. It is the next planned module.
