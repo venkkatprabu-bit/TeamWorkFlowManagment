@@ -145,6 +145,7 @@ export const createTask = async (req, res) => {
 
 
 
+
 export const getProjectTasks = async (req, res) => {
     try {
         const teamId = Number(req.params.teamId);
@@ -164,22 +165,105 @@ export const getProjectTasks = async (req, res) => {
             });
         }
 
-        // Retrieve all tasks belonging to the project
+        // Read filters from query parameters
+        const { status, priority, assigned_to } = req.query;
+
+        const conditions = ["t.project_id = $1"];
+        const values = [projectId];
+
+        // Filter by status
+        if (status) {
+            if (!["todo", "in_progress", "done"].includes(status)) {
+                return res.status(400).json({
+                    message: "Invalid task status"
+                });
+            }
+
+            values.push(status);
+            conditions.push(`t.status = $${values.length}`);
+        }
+
+        // Filter by priority
+        if (priority) {
+            if (!["low", "medium", "high"].includes(priority)) {
+                return res.status(400).json({
+                    message: "Invalid task priority"
+                });
+            }
+
+            values.push(priority);
+            conditions.push(`t.priority = $${values.length}`);
+        }
+
+        // Filter by assigned user
+        if (assigned_to) {
+            const assignedUserId = Number(assigned_to);
+
+            if (!Number.isInteger(assignedUserId) || assignedUserId <= 0) {
+                return res.status(400).json({
+                    message: "Invalid assigned user ID"
+                });
+            }
+
+            values.push(assignedUserId);
+            conditions.push(`t.assigned_to = $${values.length}`);
+        }
+
+        // Sorting: interpolate only allowlisted columns and directions.
+        const sortBy = req.query.sortBy || "created_at";
+        const order = req.query.order || "DESC";
+        const allowedSortFields = ["created_at", "due_date", "priority"];
+
+        if (typeof sortBy !== "string" || !allowedSortFields.includes(sortBy)) {
+            return res.status(400).json({
+                message: "Invalid sorting field"
+            });
+        }
+
+        if (typeof order !== "string" || !["ASC", "DESC"].includes(order.toUpperCase())) {
+            return res.status(400).json({
+                message: "Invalid sorting order"
+            });
+        }
+        // Pagination
+        const page = Number(req.query.page) || 1;
+        const limit = Number(req.query.limit) || 10;
+
+        if (
+            !Number.isInteger(page) ||
+            !Number.isInteger(limit) ||
+            page < 1 ||
+            limit < 1 ||
+            limit > 100
+        ) {
+            return res.status(400).json({
+                message: "Invalid pagination parameters"
+            });
+        }
+
+        const offset = (page - 1) * limit;
+
+        const sortOrder = order.toUpperCase();
+
         const result = await pool.query(
             `SELECT
                 t.*,
                 u.name AS assigned_user_name,
                 u.email AS assigned_user_email
-             FROM tasks t
-             LEFT JOIN users u ON t.assigned_to = u.id
-             WHERE t.project_id = $1
-             ORDER BY t.created_at DESC`,
-            [projectId]
+            FROM tasks t
+            LEFT JOIN users u ON t.assigned_to = u.id
+            WHERE ${conditions.join(" AND ")}
+            ORDER BY t.${sortBy} ${sortOrder}
+            LIMIT $${values.length + 1}
+            OFFSET $${values.length + 2}`,
+            [...values, limit, offset]
         );
 
         return res.status(200).json({
             message: "Tasks retrieved successfully",
             total_tasks: result.rows.length,
+            page,
+            limit,
             tasks: result.rows
         });
 

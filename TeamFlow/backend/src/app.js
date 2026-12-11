@@ -5,6 +5,7 @@ import projectRoutes from "./routes/projectRoutes.js";
 import authRoutes from "./routes/authRoutes.js";
 import taskRoutes from "./routes/taskRoutes.js";
 import activityLogRoutes from "./routes/activityLogRoutes.js";
+import dashboardRoutes from "./routes/dashboardRoutes.js";
 
 const app = express();
 
@@ -36,5 +37,6 @@ app.use("/api/teams", teamRoutes);
 app.use("/api", projectRoutes);
 app.use("/api", taskRoutes);
 app.use("/api", activityLogRoutes);
+app.use("/api", dashboardRoutes);
 
 export default app;
