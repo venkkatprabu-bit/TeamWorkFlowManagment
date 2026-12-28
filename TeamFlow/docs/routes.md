@@ -2,7 +2,7 @@
 
 Base URL for local development: `http://localhost:5000`.
 
-Protected endpoints require `Authorization: Bearer <JWT>`. Team roles are loaded from `team_members` for the authenticated user and the `teamId` in the URL. No route currently defines query parameters.
+Protected endpoints require `Authorization: Bearer <JWT>`. Team roles are loaded from `team_members` for the authenticated user and the `teamId` in the URL. The task-list endpoint supports filtering, sorting, and pagination query parameters. Notification routes do not define query parameters; other routes do not define query parameters.
 
 ## Authentication APIs
 
@@ -244,11 +244,19 @@ The task router is mounted at `/api`; all task routes require JWT authentication
 
 ### Get All Tasks by Project
 
-- **Purpose:** List tasks in a project, including assigned user name and email.
+- **Purpose:** List tasks in a project, including assigned user name and email, with optional filters, sorting, and pagination.
 - **Path parameters:** `teamId` — team ID; `projectId` — project ID.
-- **Query parameters and request body:** None.
-- **Success:** `200 OK`.
-- **Important errors:** `400` invalid team ID; `401` invalid/missing JWT; `403` caller is not a team member; `404` project not found in the specified team; `500` server/database error.
+- **Query parameters:**
+  - `status`: `todo`, `in_progress`, or `done`.
+  - `priority`: `low`, `medium`, or `high`.
+  - `assigned_to`: positive user ID.
+  - `sortBy`: `created_at`, `due_date`, or `priority` (default `created_at`).
+  - `order`: `ASC` or `DESC` (default `DESC`).
+  - `page`: page number (default `1` when omitted or when parsing produces zero/NaN; positive integers are otherwise required).
+  - `limit`: page size (default `10` when omitted or when parsing produces zero/NaN; positive integers up to `100` are otherwise required).
+- **Request body:** None.
+- **Success:** `200 OK`. The response includes `total_tasks` (all matching tasks across pages), `current_page`, `limit`, `total_pages`, and `tasks`. `total_pages` is `0` when there are no matching tasks.
+- **Important errors:** `400` invalid team ID/filter/sort, fractional or negative pagination values, or a limit over `100`; `401` invalid/missing JWT; `403` caller is not a team member; `404` project not found in the specified team; `500` database or server error.
 
 ### Get Task by ID
 
@@ -289,24 +297,159 @@ Allowed status values are `todo`, `in_progress`, and `done`; allowed priorities 
 - **Success:** `200 OK`.
 - **Important errors:** `400` invalid team ID; `401` invalid/missing JWT; `403` caller is not an Admin or Lead; `404` task not found in the specified project/team; `500` server/database error.
 
+## Dashboard APIs
+
+The dashboard router is mounted at `/api`; its endpoint requires a JWT and membership in the requested team.
+
+| API Name | HTTP Method | Endpoint | Authentication | Required Role |
+| -------- | ----------- | -------- | -------------- | ------------- |
+| Get Team Dashboard | GET | `/api/teams/:teamId/dashboard` | JWT required | Admin, Lead, Member |
+
+### Get Team Dashboard
+
+- **Purpose:** Return project, task-status, and team-member counts for the team.
+- **Path parameters:** `teamId` — positive integer team ID.
+- **Query parameters and request body:** None.
+- **Success:** `200 OK`.
+- **Important errors:** `400` invalid team ID; `401` invalid/missing JWT; `403` caller is not a team member; `500` database or server error.
+
+## User Profile Management APIs
+
+The user router is mounted at `/api/users`. All endpoints require a JWT and operate on the authenticated user's account; no team role is required.
+
+| API Name | HTTP Method | Endpoint | Authentication | Required Role |
+| -------- | ----------- | -------- | -------------- | ------------- |
+| Get User Profile | GET | `/api/users/profile` | JWT required | Any authenticated user |
+| Update User Profile | PUT | `/api/users/profile` | JWT required | Any authenticated user |
+| Change Password | PUT | `/api/users/change-password` | JWT required | Any authenticated user |
+
+### Get User Profile
+
+- **Purpose:** Retrieve the authenticated user's ID, name, email, and account creation time.
+- **Path/query parameters and request body:** None.
+- **Success:** `200 OK`.
+- **Important errors:** `401` invalid/missing JWT; `404` user not found; `500` database or server error.
+
+### Update User Profile
+
+- **Purpose:** Update the authenticated user's name and email. Email is trimmed and lowercased; duplicate email addresses are rejected.
+- **Path/query parameters:** None.
+- **Request body:** Both fields are required.
+
+```json
+{
+  "name": "Asha Kumar",
+  "email": "asha.kumar@example.com"
+}
+```
+
+- **Success:** `200 OK`.
+- **Important errors:** `400` name or email is missing/empty; `401` invalid/missing JWT; `409` email is already registered; `500` database or server error.
+
+### Change Password
+
+- **Purpose:** Verify the current password, then hash and store the new password using bcrypt with cost factor 12.
+- **Path/query parameters:** None.
+- **Request body:**
+
+```json
+{
+  "currentPassword": "old-example-pass",
+  "newPassword": "new-example-pass-123"
+}
+```
+
+- **Success:** `200 OK`.
+- **Important errors:** `400` missing fields or new password shorter than eight characters; `401` invalid/missing JWT or incorrect current password; `404` user not found; `500` database or server error.
+
 ## Activity Logs APIs
 
-No Activity Logs routes are registered in the current backend. Activity Log endpoints are not documented as implemented APIs.
+The activity log router is mounted at `/api`. These routes require a JWT and membership in the requested team.
 
+| API Name | HTTP Method | Endpoint | Authentication | Required Role |
+| -------- | ----------- | -------- | -------------- | ------------- |
+| Get Project Activity Logs | GET | `/api/teams/:teamId/projects/:projectId/activity-logs` | JWT required | Admin, Lead, Member |
+| Get Team Activity Logs | GET | `/api/teams/:teamId/activity-logs` | JWT required | Admin, Lead, Member |
+
+### Get Project Activity Logs
+
+- **Purpose:** List activity records for a project, including the actor's name.
+- **Path parameters:** `teamId` — team ID; `projectId` — project ID.
+- **Query parameters and request body:** None.
+- **Success:** `200 OK`, with `count` and `activities` fields.
+- **Important errors:** `400` invalid team ID; `401` invalid/missing JWT; `403` caller is not a team member; `500` database or server error.
+
+### Get Team Activity Logs
+
+- **Purpose:** List activity records for all projects in a team, including project and actor names.
+- **Path parameters:** `teamId` — positive integer team ID.
+- **Query parameters and request body:** None.
+- **Success:** `200 OK`, with `count` and `activities` fields.
+- **Important errors:** `400` invalid team ID; `401` invalid/missing JWT; `403` caller is not a team member; `500` database or server error.
+## Notifications APIs
+
+The notification router is mounted at `/api/notifications`. All endpoints require a valid JWT. Every notification query is scoped to `req.user.id`; users can list, count, mark read, or delete only their own notifications. Attempts to mark or delete another user's notification return `404`, the same as an unknown notification ID.
+
+| API Name | HTTP Method | Endpoint | Authentication | Required Role |
+| -------- | ----------- | -------- | -------------- | ------------- |
+| Get Notifications | GET | `/api/notifications` | JWT required | Authenticated user; own notifications only |
+| Get Unread Notification Count | GET | `/api/notifications/unread-count` | JWT required | Authenticated user; own notifications only |
+| Mark Notification as Read | PUT | `/api/notifications/:notificationId/read` | JWT required | Authenticated user; own notification only |
+| Mark All Notifications as Read | PUT | `/api/notifications/read-all` | JWT required | Authenticated user; own notifications only |
+| Delete Notification | DELETE | `/api/notifications/:notificationId` | JWT required | Authenticated user; own notification only |
+
+### Get Notifications
+
+- **Purpose:** Return the authenticated user's notifications, newest first.
+- **Path/query parameters and request body:** None.
+- **Success:** `200 OK`, with `total_notifications` and `notifications`.
+- **Important errors:** `401` missing, invalid, or expired JWT; `500` database or server error.
+
+### Get Unread Notification Count
+
+- **Purpose:** Return the number of unread notifications owned by the authenticated user.
+- **Path/query parameters and request body:** None.
+- **Success:** `200 OK`, with `unread_count`.
+- **Important errors:** `401` missing, invalid, or expired JWT; `500` database or server error.
+
+### Mark Notification as Read
+
+- **Purpose:** Set `is_read` to true for one notification owned by the authenticated user.
+- **Path parameters:** `notificationId` — positive integer notification ID.
+- **Query parameters and request body:** None.
+- **Success:** `200 OK`, with the updated notification.
+- **Important errors:** `400` invalid notification ID; `401` missing, invalid, or expired JWT; `404` notification does not exist or belongs to another user; `500` database or server error.
+
+### Mark All Notifications as Read
+
+- **Purpose:** Mark all currently unread notifications owned by the authenticated user as read.
+- **Path/query parameters and request body:** None.
+- **Success:** `200 OK`, with `updated_count`; returns zero when the user has no unread notifications.
+- **Important errors:** `401` missing, invalid, or expired JWT; `500` database or server error.
+
+### Delete Notification
+
+- **Purpose:** Delete one notification owned by the authenticated user.
+- **Path parameters:** `notificationId` — positive integer notification ID.
+- **Query parameters and request body:** None.
+- **Success:** `200 OK`, with `notification_id`.
+- **Important errors:** `400` invalid notification ID; `401` missing, invalid, or expired JWT; `404` notification does not exist or belongs to another user; `500` database or server error.
 ## Route Counts
 
-- **Total registered routes documented:** 20 (including `GET /` and the temporary `GET /api/protected` endpoint).
-- **GET:** 9
+- **Total registered routes documented:** 31 (including `GET /` and the temporary `GET /api/protected` endpoint).
+- **GET:** 15
 - **POST:** 6
-- **PUT:** 2
+- **PUT:** 6
 - **PATCH:** 0
-- **DELETE:** 3
+- **DELETE:** 4
 
 ## Behavior to Verify
 
 - `GET /api/protected` is explicitly a temporary test endpoint and remains registered in `app.js`.
+- The task-list controller uses `Number(value) || default`, so nonnumeric and zero page/limit values fall back to defaults instead of returning `400`.
+- Project activity log retrieval does not check that the project exists separately; a project with no matching activity rows can return `200` with an empty list.
 - Task creation does not accept a `status` field; it relies on the database default. Confirm the `tasks.status` default in the deployed database if clients depend on a particular initial status.
-- Controllers do not define query parameters or pagination for list endpoints.
+- `GET /api/teams/:teamId/projects/:projectId/tasks` defines status, priority, assigned user, sort field/order, page, and limit query parameters. No other listed endpoint defines query parameters.
 - Registration and login check required values but do not consistently validate their types before calling string methods; malformed field types may return `500` instead of `400`.
 - Some team/project/task controllers rely on `authorizeTeamRoles` to validate `teamId`; the exact error response can therefore depend on middleware running before the controller.
 - Route success status codes are based on the response calls in the current controllers; endpoint behavior against a live database was not exercised while preparing this document.

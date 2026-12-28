@@ -23,6 +23,10 @@ TeamFlow/
         projectController.js
         teamController.js
         taskController.js
+        activityLogController.js
+        dashboardController.js
+        userController.js
+        notificationController.js
       middleware/
         authMiddleware.js
         roleMiddleware.js
@@ -31,6 +35,10 @@ TeamFlow/
         projectRoutes.js
         teamRoutes.js
         taskRoutes.js
+        activityLogRoutes.js
+        dashboardRoutes.js
+        userRoutes.js
+        notificationRoutes.js
 ```
 
 ## Backend foundation
@@ -121,7 +129,7 @@ The controller checks required project names, date inputs, and team/project asso
 
 - [x] Implement task creation, listing by project, retrieval by ID, updates, and deletion (implemented and API-tested; see 11 December 2026 entry).
 - [x] Enforce team-scoped task permissions: Admin and Lead can create/update/delete; Admin, Lead, and Member can view tasks.
-- [ ] Record relevant actions in `activity_logs` and expose authorized activity history.
+- [x] Record task create/update/delete actions in `activity_logs` and expose authorized project/team activity history (implemented).
 
 ### Frontend and delivery
 
@@ -173,3 +181,49 @@ Implemented and tested backend modules:
 - Task CRUD.
 
 Activity Logs implementation has not started. It is the next planned module.
+
+## Progress entry — 26 December 2026
+
+Timestamp: 7:23 PM IST (Asia/Kolkata)
+
+### User Profile Management
+
+Implemented JWT-protected profile endpoints:
+
+- `GET /api/users/profile` retrieves the authenticated user's profile.
+- `PUT /api/users/profile` updates name and email, normalizes email, and returns `409 Conflict` for a duplicate email.
+- `PUT /api/users/change-password` verifies the current password with bcrypt, enforces an eight-character minimum for the new password, and hashes it with bcrypt cost factor 12.
+
+### Task Management Enhancements
+
+`GET /api/teams/:teamId/projects/:projectId/tasks` now supports:
+
+- Filtering by `status`, `priority`, and `assigned_to`.
+- Sorting by `created_at`, `due_date`, or `priority`, in `ASC` or `DESC` order.
+- Pagination with `page` and `limit`; default limit is 10 and maximum limit is 100.
+- A filtered `COUNT(*)` query for `total_tasks`, independent of the current page.
+- Response metadata: `total_tasks`, `current_page`, `limit`, and `total_pages`; `total_pages` is zero when no matching tasks exist.
+
+### Testing Evidence
+
+The project update reports successful testing of GET profile, PUT profile, PUT change password, PostgreSQL verification of updated profile information, task filtering/sorting/pagination, and pagination metadata. These reported results were not rerun during this documentation update.
+
+Activity log read routes and the team dashboard route are present in source. Activity Logs was previously listed as planned; this entry updates the current implementation status.
+## Progress entry — 28 December 2026
+
+Timestamp: 9:28 PM IST (Asia/Kolkata)
+
+### Notifications
+
+The notification management module is implemented for the notification centre:
+
+- The project developer reports that the PostgreSQL `notifications` table was created. The current repository contains controller queries for this table but no schema or migration file documenting its DDL.
+- `GET /api/notifications` retrieves the authenticated user's notifications.
+- `GET /api/notifications/unread-count` returns the authenticated user's unread count.
+- `PUT /api/notifications/:notificationId/read` marks one of the authenticated user's notifications as read.
+- `PUT /api/notifications/read-all` marks all of the authenticated user's unread notifications as read.
+- `DELETE /api/notifications/:notificationId` deletes one of the authenticated user's notifications.
+- All notification operations use the JWT user ID in their database predicates. A user cannot manage another user's notifications; individual mark/delete operations return 404 when the notification is not owned by the caller.
+- Automatic notification generation is intentionally deferred to a future version. The current scope is notification management through the notification centre.
+
+No successful notification API test results were found in the existing project documentation, so this entry does not mark notification endpoints as tested.

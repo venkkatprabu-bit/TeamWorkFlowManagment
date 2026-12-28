@@ -225,6 +225,8 @@ export const getProjectTasks = async (req, res) => {
                 message: "Invalid sorting order"
             });
         }
+        const sortOrder = order.toUpperCase();
+
         // Pagination
         const page = Number(req.query.page) || 1;
         const limit = Number(req.query.limit) || 10;
@@ -243,7 +245,15 @@ export const getProjectTasks = async (req, res) => {
 
         const offset = (page - 1) * limit;
 
-        const sortOrder = order.toUpperCase();
+        const countResult = await pool.query(
+            `SELECT COUNT(*) AS total
+             FROM tasks t
+             WHERE ${conditions.join(" AND ")}`,
+            values
+        );
+
+        const totalTasks = Number(countResult.rows[0].total);
+        const totalPages = Math.ceil(totalTasks / limit);
 
         const result = await pool.query(
             `SELECT
@@ -260,12 +270,13 @@ export const getProjectTasks = async (req, res) => {
         );
 
         return res.status(200).json({
-            message: "Tasks retrieved successfully",
-            total_tasks: result.rows.length,
-            page,
-            limit,
-            tasks: result.rows
-        });
+        message: "Tasks retrieved successfully",
+        total_tasks: totalTasks,
+        current_page: page,
+        limit: limit,
+        total_pages: totalPages,
+        tasks: result.rows
+    });
 
     } catch (error) {
         console.error("Get project tasks error:", error);
