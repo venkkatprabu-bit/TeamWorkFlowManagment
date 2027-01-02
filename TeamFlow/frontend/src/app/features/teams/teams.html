@@ -1,0 +1,78 @@
+
+<div class="teams-page">
+
+  <div class="page-header">
+    <div>
+      <h1>My Teams</h1>
+      <p>Manage and access the teams you're part of.</p>
+    </div>
+
+    <span class="team-count">
+      {{ teams.length }} Teams
+    </span>
+  </div>
+
+  <!-- Loading -->
+  <div class="state-message" *ngIf="isLoading">
+    Loading your teams...
+  </div>
+
+  <!-- Error -->
+  <div class="error-message" *ngIf="!isLoading && errorMessage">
+    {{ errorMessage }}
+  </div>
+
+  <!-- Empty -->
+  <div
+    class="empty-state"
+    *ngIf="!isLoading && !errorMessage && teams.length === 0"
+  >
+    <h3>No teams yet</h3>
+    <p>You haven't joined or created any teams.</p>
+  </div>
+
+  <!-- Team Cards -->
+  <div
+    class="teams-grid"
+    *ngIf="!isLoading && !errorMessage && teams.length > 0"
+  >
+
+    <div class="team-card" *ngFor="let team of teams">
+
+      <div class="team-card-header">
+        <div class="team-avatar">
+          {{ team.name.charAt(0).toUpperCase() }}
+        </div>
+
+        <span
+          class="role-badge"
+          [ngClass]="team.role.toLowerCase()"
+        >
+          {{ team.role }}
+        </span>
+      </div>
+
+      <div class="team-card-body">
+        <h3>{{ team.name }}</h3>
+
+        <p>
+          Team ID: {{ team.id }}
+        </p>
+
+        <p>
+          Joined:
+          {{ team.joined_at | date:'mediumDate' }}
+        </p>
+      </div>
+
+      <div class="team-card-footer">
+        <button (click)="openTeam(team.id)">
+          Open Team →
+        </button>
+      </div>
+
+    </div>
+
+  </div>
+
+</div>

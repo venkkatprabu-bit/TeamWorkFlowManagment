@@ -1,0 +1,90 @@
+
+<div class="notifications-page">
+
+  <div class="page-header">
+    <div>
+      <h1>Notifications</h1>
+      <p>Stay updated with your team activities and updates.</p>
+    </div>
+
+    <div class="notification-summary">
+      <span class="total-count">
+        {{ notifications.length }} Total
+      </span>
+
+      <span class="unread-count">
+        {{ unreadCount }} Unread
+      </span>
+    </div>
+  </div>
+
+  <!-- Loading -->
+  @if (isLoading) {
+    <div class="state-message">
+      Loading notifications...
+    </div>
+  }
+
+  <!-- Error -->
+  @if (!isLoading && errorMessage) {
+    <div class="error-message">
+      {{ errorMessage }}
+    </div>
+  }
+
+  <!-- Empty state -->
+  @if (!isLoading && !errorMessage && notifications.length === 0) {
+    <div class="empty-state">
+      <div class="empty-icon">♢</div>
+      <h3>No notifications yet</h3>
+      <p>You're all caught up! New notifications will appear here.</p>
+    </div>
+  }
+
+  <!-- Notification list -->
+  @if (!isLoading && !errorMessage && notifications.length > 0) {
+    <div class="notifications-list">
+
+      @for (notification of notifications; track notification.id) {
+        <div
+          class="notification-card"
+          [class.unread]="!notification.is_read"
+        >
+
+          <div class="notification-icon">
+            ♢
+          </div>
+
+          <div class="notification-content">
+
+            <div class="notification-top">
+              <h3>{{ notification.title }}</h3>
+
+              @if (!notification.is_read) {
+                <span class="unread-badge">New</span>
+              } @else {
+                <span class="read-badge">Read</span>
+              }
+            </div>
+
+            <p>{{ notification.message }}</p>
+
+            <div class="notification-meta">
+              <span class="notification-type">
+                {{ notification.type }}
+              </span>
+
+              <span>
+                {{ notification.created_at | date:'medium' }}
+              </span>
+            </div>
+
+          </div>
+
+        </div>
+      }
+
+    </div>
+  }
+
+</div>

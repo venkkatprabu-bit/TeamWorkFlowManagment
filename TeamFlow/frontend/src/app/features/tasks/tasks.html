@@ -1,0 +1,191 @@
+<section class="tasks-page">
+  <header class="tasks-heading">
+    <div>
+      <p class="eyebrow">TeamFlow workspace</p>
+      <h1>Tasks</h1>
+      <p>Track work across your teams and projects.</p>
+    </div>
+    <button *ngIf="canManage" type="button" class="primary-button" (click)="openCreateForm()">
+      + Create Task
+    </button>
+  </header>
+
+  <p *ngIf="successMessage" class="success-message">{{ successMessage }}</p>
+  <p *ngIf="errorMessage" class="error-message">{{ errorMessage }}</p>
+
+  <section class="create-task-panel" *ngIf="showCreateForm">
+    <h2>Create Task</h2>
+    <div class="create-task-grid">
+      <label>Team
+        <select [value]="createTeamId ?? ''" (change)="createTeamChanged($any($event.target).value)" required>
+          <option value="" disabled>Select a team</option>
+          <option *ngFor="let team of manageableTeams" [value]="team.id">{{ team.name }}</option>
+        </select>
+      </label>
+
+      <label>Project
+        <select [(ngModel)]="createProjectId" [disabled]="createProjects.length === 0" required>
+          <option [ngValue]="null" disabled>Select a project</option>
+          <option *ngFor="let project of createProjects" [ngValue]="project.id">{{ project.name }}</option>
+        </select>
+      </label>
+
+      <label class="wide-field">Task title
+        <input type="text" [(ngModel)]="newTitle" required maxlength="200" placeholder="Enter a task title" />
+      </label>
+
+      <label class="wide-field">Description
+        <textarea rows="3" [(ngModel)]="newDescription" placeholder="Add task details"></textarea>
+      </label>
+
+      <label>Assigned member
+        <select [(ngModel)]="newAssigneeId">
+          <option [ngValue]="null">Unassigned</option>
+          <option *ngFor="let member of createMembers" [ngValue]="member.id">{{ member.name }}</option>
+        </select>
+      </label>
+
+      <label>Status
+        <select [(ngModel)]="newStatus">
+          <option value="todo">To Do</option>
+          <option value="in_progress">In Progress</option>
+          <option value="done">Completed</option>
+        </select>
+      </label>
+
+      <label>Priority
+        <select [(ngModel)]="newPriority">
+          <option value="low">Low</option>
+          <option value="medium">Medium</option>
+          <option value="high">High</option>
+        </select>
+      </label>
+
+      <label>Deadline
+        <input type="date" [(ngModel)]="newDueDate" />
+      </label>
+    </div>
+    <div class="actions-row">
+      <button type="button" class="primary-button" (click)="createTask()" [disabled]="isCreating || !newTitle.trim() || !createProjectId">
+        {{ isCreating ? 'Creating...' : 'Create Task' }}
+      </button>
+      <button type="button" class="secondary-button" (click)="showCreateForm = false" [disabled]="isCreating">Cancel</button>
+    </div>
+  </section>
+
+  <section class="task-filters">
+    <label>Team
+      <select [value]="selectedTeamId ?? ''" (change)="onTeamFilterChange($any($event.target).value)" [disabled]="isLoadingTeams || teams.length === 0">
+        <option *ngFor="let team of teams" [value]="team.id">{{ team.name }}</option>
+      </select>
+    </label>
+
+    <label>Project
+      <select [value]="selectedProjectId ?? ''" (change)="onProjectFilterChange($any($event.target).value)" [disabled]="isLoadingProjects || projects.length === 0">
+        <option *ngFor="let project of projects" [value]="project.id">{{ project.name }}</option>
+      </select>
+    </label>
+
+    <label>Search
+      <input type="search" [(ngModel)]="search" (ngModelChange)="applyFilters()" placeholder="Title or description" />
+    </label>
+
+    <label>Status
+      <select [(ngModel)]="statusFilter" (ngModelChange)="applyFilters()">
+        <option value="">All statuses</option>
+        <option value="todo">To Do</option>
+        <option value="in_progress">In Progress</option>
+        <option value="done">Done</option>
+      </select>
+    </label>
+
+    <label>Priority
+      <select [(ngModel)]="priorityFilter" (ngModelChange)="applyFilters()">
+        <option value="">All priorities</option>
+        <option value="low">Low</option>
+        <option value="medium">Medium</option>
+        <option value="high">High</option>
+      </select>
+    </label>
+
+    <label>Assigned member
+      <select [(ngModel)]="assigneeFilter" (ngModelChange)="applyFilters()">
+        <option value="">Anyone</option>
+        <option *ngFor="let member of members" [value]="member.id">{{ member.name }}</option>
+      </select>
+    </label>
+
+    <label>Deadline
+      <input type="date" [(ngModel)]="deadlineFilter" (ngModelChange)="applyFilters()" />
+    </label>
+
+    <label>Sort by
+      <select [(ngModel)]="sortBy" (ngModelChange)="applyFilters()">
+        <option value="created_at">Created date</option>
+        <option value="due_date">Deadline</option>
+        <option value="priority">Priority</option>
+        <option value="status">Status</option>
+      </select>
+    </label>
+
+    <label>Order
+      <select [(ngModel)]="sortOrder" (ngModelChange)="applyFilters()">
+        <option value="DESC">Descending</option>
+        <option value="ASC">Ascending</option>
+      </select>
+    </label>
+  </section>
+
+  <div class="list-heading">
+    <h2>Project Tasks</h2>
+    <span>{{ totalTasks }} tasks</span>
+  </div>
+
+  <p *ngIf="isLoadingTeams || isLoadingProjects || isLoadingTasks" class="state-message">Loading tasks...</p>
+  <div *ngIf="!isLoadingTeams && !isLoadingProjects && teams.length === 0" class="empty-state">
+    <h3>No teams available</h3>
+    <p>Create or join a team to manage tasks.</p>
+  </div>
+  <div *ngIf="!isLoadingProjects && selectedTeamId !== null && projects.length === 0" class="empty-state">
+    <h3>No projects in this team</h3>
+    <p>Create a project before adding tasks.</p>
+  </div>
+  <div *ngIf="!isLoadingTasks && selectedProjectId !== null && tasks.length === 0 && !errorMessage" class="empty-state">
+    <h3>No tasks found</h3>
+    <p>Try changing the filters or create a task for this project.</p>
+  </div>
+
+  <div class="tasks-list" *ngIf="!isLoadingTasks && tasks.length > 0">
+    <article class="task-card" *ngFor="let task of tasks">
+      <div class="task-card-main">
+        <div class="task-title-line">
+          <h3>{{ task.title }}</h3>
+          <span class="priority-badge" [ngClass]="'priority-' + task.priority">{{ task.priority }}</span>
+        </div>
+        <p class="task-description">{{ task.description || 'No description provided.' }}</p>
+        <div class="task-metadata">
+          <span>Team: {{ selectedTeam?.name }}</span>
+          <span>Project: {{ selectedProjectName }}</span>
+          <span>Assigned: {{ task.assigned_user_name || 'Unassigned' }}</span>
+          <span>Deadline: {{ task.due_date ? (task.due_date | date:'mediumDate') : 'Not set' }}</span>
+          <span>Created: {{ task.created_at | date:'mediumDate' }}</span>
+        </div>
+      </div>
+      <div class="task-card-actions">
+        <span class="status-badge" [ngClass]="'status-' + task.status">{{ taskStatusLabel(task.status) }}</span>
+        <select *ngIf="canManage" [ngModel]="task.status" (ngModelChange)="updateStatus(task, $event)" aria-label="Update task status">
+          <option value="todo">To Do</option>
+          <option value="in_progress">In Progress</option>
+          <option value="done">Completed</option>
+        </select>
+        <button type="button" class="link-button" (click)="openTask(task)">View details</button>
+      </div>
+    </article>
+  </div>
+
+  <nav class="pagination" *ngIf="totalPages > 0" aria-label="Task pagination">
+    <button type="button" (click)="changePage(-1)" [disabled]="currentPage <= 1 || isLoadingTasks">Previous</button>
+    <span>Page {{ currentPage }} of {{ totalPages }}</span>
+    <button type="button" (click)="changePage(1)" [disabled]="currentPage >= totalPages || isLoadingTasks">Next</button>
+  </nav>
+</section>

@@ -1,0 +1,399 @@
+
+<!-- Team Selection -->
+<div class="team-selection-section">
+
+  <div class="team-selection-header">
+  <div>
+    <h2>My Workspace</h2>
+    <p>Select a team to view its workspace.</p>
+  </div>
+
+  <div class="team-actions">
+    <div *ngIf="!isLoadingTeams && teams.length > 0">
+      <label for="teamSelect">Active Team</label>
+      <select
+        id="teamSelect"
+        [ngModel]="selectedTeamId"
+        (ngModelChange)="onTeamChange($event)"
+      >
+        <option *ngFor="let team of teams" [ngValue]="team.id">
+          {{ team.name }} ({{ team.role }})
+        </option>
+      </select>
+    </div>
+
+    <button
+      type="button"
+      class="create-team-button"
+      (click)="showCreateTeamForm = !showCreateTeamForm"
+    >
+      + Create Team
+    </button>
+  </div>
+</div>
+
+<!-- Create Team Form -->
+<div *ngIf="showCreateTeamForm" class="create-team-form">
+  <h3>Create a New Team</h3>
+
+  <input
+    type="text"
+    placeholder="Enter team name"
+    [(ngModel)]="newTeamName"
+  />
+
+  <div class="form-actions">
+    <button type="button" (click)="showCreateTeamForm = false">
+      Cancel
+    </button>
+
+    <button
+    type="button"
+    class="create-team-button"
+    (click)="createTeam()"
+  >
+    Create
+  </button>
+  </div>
+</div>
+
+  <!-- Loading -->
+  <p *ngIf="isLoadingTeams">
+    Loading your teams...
+  </p>
+
+  <!-- Error -->
+  <p *ngIf="errorMessage" class="error-message">
+    {{ errorMessage }}
+  </p>
+
+  <!-- No teams -->
+  <div
+    *ngIf="!isLoadingTeams && !errorMessage && teams.length === 0"
+    class="empty-teams"
+  >
+    <h3>No teams yet</h3>
+    <p>You haven't joined or created any teams.</p>
+  </div>
+
+  <!-- Selected team -->
+  <div *ngIf="selectedTeamId !== null" class="selected-team">
+    <span>Currently viewing:</span>
+
+    <strong>
+      {{ teams[0].name }}
+    </strong>
+  </div>
+
+</div>  
+<!-- Team Dashboard Statistics -->
+<div
+  *ngIf="selectedTeamId !== null"
+  class="dashboard-stats-section"
+>
+  <div class="section-heading">
+    <div>
+      <h2>Team Overview</h2>
+      <p>Here's what's happening in your team.</p>
+    </div>
+  </div>
+
+  <p *ngIf="isLoadingStats">Loading team statistics...</p>
+
+  <p *ngIf="statsError" class="error-message">
+    {{ statsError }}
+  </p>
+
+  <div
+    *ngIf="dashboardStats && !isLoadingStats"
+    class="stats-grid"
+  >
+    <div class="stat-card">
+      <div class="stat-icon">▤</div>
+      <p>Total Projects</p>
+      <h2>{{ dashboardStats.total_projects }}</h2>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon">✓</div>
+      <p>Total Tasks</p>
+      <h2>{{ dashboardStats.total_tasks }}</h2>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon">◷</div>
+      <p>To Do</p>
+      <h2>{{ dashboardStats.todo_tasks }}</h2>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon">↻</div>
+      <p>In Progress</p>
+      <h2>{{ dashboardStats.in_progress_tasks }}</h2>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon">✔</div>
+      <p>Completed</p>
+      <h2>{{ dashboardStats.completed_tasks }}</h2>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon">♧</div>
+      <p>Team Members</p>
+      <h2>{{ dashboardStats.total_members }}</h2>
+    </div>
+  </div>
+</div>
+<!-- Team Members Section -->
+<div
+  *ngIf="selectedTeamId !== null"
+  class="team-members-section"
+>
+ <div class="section-heading">
+  <div>
+    <h2>Team Members</h2>
+    <p>People collaborating in this team.</p>
+  </div>
+
+  <div class="member-header-actions">
+    <span class="member-count">
+      {{ teamMembers.length }} Members
+    </span>
+
+    <button
+      type="button"
+      class="add-member-button"
+      (click)="showAddMemberForm = !showAddMemberForm"
+    >
+      + Add Member
+    </button>
+  </div>
+</div>
+
+<!-- Add Member Form -->
+<div *ngIf="showAddMemberForm" class="add-member-form">
+  <h3>Add a Team Member</h3>
+
+  <div class="form-group">
+    <label for="newMemberUserId">User ID</label>
+    <input
+      id="newMemberUserId"
+      type="number"
+      placeholder="Enter user ID"
+      [(ngModel)]="newMemberUserId"
+    />
+  </div>
+
+  <div class="form-group">
+    <label for="newMemberRole">Team Role</label>
+    <select
+      id="newMemberRole"
+      [(ngModel)]="newMemberRole"
+    >
+      <option value="member">Member</option>
+      <option value="lead">Lead</option>
+    </select>
+  </div>
+
+  <div class="form-actions">
+    <button
+      type="button"
+      (click)="showAddMemberForm = false"
+    >
+      Cancel
+    </button>
+
+    <button
+  type="button"
+  class="add-member-button"
+  (click)="addMember()"
+>
+  Add Member
+</button>
+  </div>
+</div>
+
+  <p *ngIf="isLoadingMembers">
+    Loading team members...
+  </p>
+
+  <p *ngIf="membersError" class="error-message">
+    {{ membersError }}
+  </p>
+
+  <div
+    *ngIf="!isLoadingMembers && !membersError && teamMembers.length === 0"
+    class="empty-members"
+  >
+    No members found.
+  </div>
+
+  <div
+    *ngIf="!isLoadingMembers && teamMembers.length > 0"
+    class="members-list"
+  >
+    <div
+      class="member-card"
+      *ngFor="let member of teamMembers"
+    >
+      <div class="member-avatar">
+        {{ member.name.charAt(0).toUpperCase() }}
+      </div>
+
+      <div class="member-info">
+        <h3>{{ member.name }}</h3>
+        <p>{{ member.email }}</p>
+      </div>
+
+      <span
+        class="member-role"
+        [ngClass]="member.role.toLowerCase()"
+      >
+        {{ member.role }}
+      </span>
+
+      <button
+        type="button"
+        class="remove-member-button"
+        (click)="removeMember(member)"
+      >
+        Remove
+      </button>
+    </div>
+  </div>
+</div>
+<!-- Team Projects Section -->
+<div
+  *ngIf="selectedTeamId !== null"
+  class="team-projects-section"
+>
+  <div class="projects-header">
+    <div>
+      <h2>Team Projects</h2>
+      <p>Projects your team is currently working on.</p>
+    </div>
+
+    <div class="project-header-actions">
+      <span class="project-count">
+        {{ teamProjects.length }} Projects
+      </span>
+
+      <button
+        type="button"
+        class="create-project-btn"
+        (click)="showCreateProjectForm = !showCreateProjectForm"
+      >
+        + Create Project
+      </button>
+    </div>
+  </div>
+
+  <div class="create-project-form" *ngIf="showCreateProjectForm">
+    <h3>Create New Project</h3>
+
+    <div class="form-group">
+      <label for="newProjectName">Project Name</label>
+      <input
+        id="newProjectName"
+        type="text"
+        [(ngModel)]="newProjectName"
+        placeholder="Enter project name"
+      />
+    </div>
+
+    <div class="form-group">
+      <label for="newProjectDescription">Description</label>
+      <textarea
+        id="newProjectDescription"
+        [(ngModel)]="newProjectDescription"
+        placeholder="Enter project description"
+        rows="3"
+      ></textarea>
+    </div>
+
+    <div class="form-group">
+      <label for="newProjectDeadline">Deadline</label>
+      <input
+        id="newProjectDeadline"
+        type="date"
+        [(ngModel)]="newProjectDeadline"
+      />
+    </div>
+
+    <div class="form-actions">
+      <button
+        type="button"
+        class="submit-btn"
+        (click)="createProject()"
+        [disabled]="isCreatingProject"
+      >
+        {{ isCreatingProject ? 'Creating...' : 'Create Project' }}
+      </button>
+
+      <button
+        type="button"
+        class="cancel-btn"
+        (click)="showCreateProjectForm = false"
+      >
+        Cancel
+      </button>
+    </div>
+  </div>
+
+  <p *ngIf="projectFeedback" class="success-message">
+    {{ projectFeedback }}
+  </p>
+
+  <p *ngIf="isLoadingProjects">
+    Loading projects...
+  </p>
+
+  <p *ngIf="projectsError" class="error-message">
+    {{ projectsError }}
+  </p>
+
+  <div
+    *ngIf="!isLoadingProjects && !projectsError && teamProjects.length === 0"
+    class="empty-projects"
+  >
+    <h3>No projects yet</h3>
+    <p>Create your first project to get started.</p>
+  </div>
+  
+  <div
+    *ngIf="!isLoadingProjects && !projectsError && teamProjects.length > 0"
+    class="projects-grid"
+  >
+    <div
+      class="project-card"
+      *ngFor="let project of teamProjects"
+    >
+      <div class="project-card-header">
+        <div class="project-icon">▤</div>
+        <span class="project-id">#{{ project.id }}</span>
+      </div>
+
+      <h3>{{ project.name }}</h3>
+
+      <p class="project-description">
+        {{ project.description || 'No description provided.' }}
+      </p>
+
+      <div class="project-deadline">
+        <span>Deadline</span>
+        <strong>
+          {{ project.deadline | date:'dd MMM yyyy' }}
+        </strong>
+      </div>
+
+      <a
+        class="view-project-btn"
+        [routerLink]="['/teams', project.team_id, 'projects', project.id]"
+      >
+        View Details
+      </a>
+    </div>
+  </div>
+  
+</div>

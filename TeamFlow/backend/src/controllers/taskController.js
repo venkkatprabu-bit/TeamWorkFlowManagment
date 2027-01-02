@@ -9,6 +9,7 @@ export const createTask = async (req, res) => {
             title,
             description,
             assigned_to,
+            status,
             priority,
             due_date
         } = req.body;
@@ -20,6 +21,13 @@ export const createTask = async (req, res) => {
         }
 
         const validPriorities = ["low", "medium", "high"];
+        const validStatuses = ["todo", "in_progress", "done"];
+
+        if (status !== undefined && !validStatuses.includes(status)) {
+            return res.status(400).json({
+                message: "Invalid task status"
+            });
+        }
 
         if (
             priority !== undefined &&
@@ -91,14 +99,15 @@ export const createTask = async (req, res) => {
             // Create task
             const result = await client.query(
                 `INSERT INTO tasks
-                    (project_id, title, description, assigned_to, priority, due_date)
-                VALUES ($1, $2, $3, $4, $5, $6)
+                    (project_id, title, description, assigned_to, status, priority, due_date)
+                VALUES ($1, $2, $3, $4, $5, $6, $7)
                 RETURNING *`,
                 [
                     projectId,
                     title.trim(),
                     description || null,
                     assigned_to ?? null,
+                    status ?? "todo",
                     priority ?? "medium",
                     due_date ?? null
                 ]
@@ -166,7 +175,7 @@ export const getProjectTasks = async (req, res) => {
         }
 
         // Read filters from query parameters
-        const { status, priority, assigned_to } = req.query;
+        const { status, priority, assigned_to, due_date, search } = req.query;
 
         const conditions = ["t.project_id = $1"];
         const values = [projectId];
@@ -209,10 +218,26 @@ export const getProjectTasks = async (req, res) => {
             conditions.push(`t.assigned_to = $${values.length}`);
         }
 
+        if (due_date) {
+            if (typeof due_date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(due_date)) {
+                return res.status(400).json({ message: "Invalid due date filter" });
+            }
+            values.push(due_date);
+            conditions.push(`t.due_date = $${values.length}`);
+        }
+
+        if (search) {
+            if (typeof search !== "string") {
+                return res.status(400).json({ message: "Invalid search value" });
+            }
+            values.push(`%${search.trim()}%`);
+            conditions.push(`(t.title ILIKE $${values.length} OR t.description ILIKE $${values.length})`);
+        }
+
         // Sorting: interpolate only allowlisted columns and directions.
         const sortBy = req.query.sortBy || "created_at";
         const order = req.query.order || "DESC";
-        const allowedSortFields = ["created_at", "due_date", "priority"];
+        const allowedSortFields = ["created_at", "due_date", "priority", "status"];
 
         if (typeof sortBy !== "string" || !allowedSortFields.includes(sortBy)) {
             return res.status(400).json({
@@ -263,7 +288,11 @@ export const getProjectTasks = async (req, res) => {
             FROM tasks t
             LEFT JOIN users u ON t.assigned_to = u.id
             WHERE ${conditions.join(" AND ")}
-            ORDER BY t.${sortBy} ${sortOrder}
+            ORDER BY ${sortBy === "priority"
+                ? `CASE t.priority WHEN 'low' THEN 1 WHEN 'medium' THEN 2 ELSE 3 END ${sortOrder}`
+                : sortBy === "status"
+                    ? `CASE t.status WHEN 'todo' THEN 1 WHEN 'in_progress' THEN 2 ELSE 3 END ${sortOrder}`
+                    : `t.${sortBy} ${sortOrder}`}
             LIMIT $${values.length + 1}
             OFFSET $${values.length + 2}`,
             [...values, limit, offset]

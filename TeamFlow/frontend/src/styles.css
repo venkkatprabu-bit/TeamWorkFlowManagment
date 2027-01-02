@@ -1,0 +1,100 @@
+/* You can add global styles to this file, and also import other style files */
+
+.projects-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.project-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.create-project-btn,
+.submit-btn,
+.view-project-btn {
+  background: #e11d48;
+  color: white;
+  border: none;
+  padding: 10px 16px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.view-project-btn {
+  display: inline-block;
+  margin-top: 16px;
+  text-decoration: none;
+}
+
+.create-project-form {
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 20px;
+  margin-bottom: 24px;
+}
+
+.create-project-form h3 {
+  margin-top: 0;
+  margin-bottom: 18px;
+}
+
+.create-project-form .form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-bottom: 16px;
+}
+
+.create-project-form .form-group label {
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.create-project-form .form-group input,
+.create-project-form .form-group textarea {
+  padding: 11px;
+  border: 1px solid #d1d5db;
+  border-radius: 7px;
+  font: inherit;
+}
+
+.create-project-form .form-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.cancel-btn {
+  background: #f3f4f6;
+  color: #374151;
+  border: none;
+  padding: 10px 16px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.team-projects-section .success-message {
+  color: #15803d;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  border-radius: 8px;
+  padding: 12px 14px;
+  margin: 0 0 16px;
+}
+
+@media (max-width: 700px) {
+  .projects-header {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .project-header-actions {
+    flex-wrap: wrap;
+  }
+}

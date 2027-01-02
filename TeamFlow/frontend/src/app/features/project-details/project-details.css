@@ -1,0 +1,169 @@
+:host {
+  display: block;
+  max-width: 1000px;
+  margin: 0 auto;
+}
+
+.back-link {
+  display: inline-block;
+  margin: 0 0 18px;
+  color: #be123c;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.project-details-page {
+  background: #fff;
+  border: 1px solid #f1d5dc;
+  border-radius: 16px;
+  padding: 28px;
+  box-shadow: 0 8px 24px rgba(136, 19, 55, 0.06);
+}
+
+.details-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+  padding-bottom: 22px;
+  border-bottom: 1px solid #f1e5e8;
+}
+
+.details-header h1 {
+  margin: 4px 0 0;
+  color: #33252a;
+}
+
+.eyebrow {
+  margin: 0;
+  color: #be123c;
+  font-weight: 600;
+}
+
+.details-actions,
+.form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.edit-button,
+.delete-button,
+.primary-button,
+.secondary-button {
+  border: 0;
+  border-radius: 8px;
+  padding: 10px 15px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.edit-button,
+.primary-button {
+  background: #e11d48;
+  color: #fff;
+}
+
+.delete-button {
+  background: #fff1f2;
+  color: #be123c;
+  border: 1px solid #fecdd3;
+}
+
+.secondary-button {
+  background: #f3f4f6;
+  color: #374151;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.project-information,
+.project-edit-form {
+  padding-top: 22px;
+}
+
+.detail-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  margin-top: 24px;
+}
+
+.detail-item h2 {
+  margin: 0 0 8px;
+  color: #806b72;
+  font-size: 14px;
+}
+
+.detail-item p {
+  margin: 0;
+  color: #33252a;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+
+.project-edit-form {
+  max-width: 680px;
+}
+
+.project-edit-form h2 {
+  margin: 0 0 18px;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-bottom: 16px;
+}
+
+.form-group label {
+  font-weight: 600;
+}
+
+.form-group input,
+.form-group textarea {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid #d8cbd0;
+  border-radius: 8px;
+  padding: 11px;
+  font: inherit;
+}
+
+.error-message {
+  color: #b91c1c;
+  background: #fef2f2;
+  border-radius: 8px;
+  padding: 12px;
+}
+
+.success-message {
+  color: #15803d;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  border-radius: 8px;
+  padding: 12px 14px;
+}
+
+.status-message {
+  color: #6b5960;
+}
+
+@media (max-width: 700px) {
+  .project-details-page {
+    padding: 20px;
+  }
+
+  .details-header {
+    flex-direction: column;
+  }
+
+  .detail-grid {
+    grid-template-columns: 1fr;
+  }
+}

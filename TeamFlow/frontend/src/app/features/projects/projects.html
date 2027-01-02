@@ -1,0 +1,130 @@
+
+<div class="projects-page">
+
+  <!-- Page Header -->
+  <div class="page-header">
+    <div>
+      <h1>Projects</h1>
+      <p>View and manage projects across your teams.</p>
+    </div>
+
+    <span class="project-count">
+      {{ projects.length }} Projects
+    </span>
+  </div>
+
+  <!-- Team Filter -->
+  <div class="filter-section">
+
+    <label for="teamFilter">Select Team</label>
+
+    <select
+      id="teamFilter"
+      [value]="selectedTeamId ?? ''"
+      (change)="onTeamChange($event)"
+      [disabled]="isLoadingTeams || teams.length === 0"
+    >
+      <option value="" disabled>Select a team</option>
+
+      <option
+        *ngFor="let team of teams"
+        [value]="team.id"
+      >
+        {{ team.name }}
+      </option>
+    </select>
+
+  </div>
+
+  <!-- Loading Teams -->
+  <div class="state-message" *ngIf="isLoadingTeams">
+    Loading your teams...
+  </div>
+
+  <!-- Error -->
+  <div class="error-message" *ngIf="errorMessage">
+    {{ errorMessage }}
+  </div>
+
+  <!-- No Teams -->
+  <div
+    class="empty-state"
+    *ngIf="!isLoadingTeams && !errorMessage && teams.length === 0"
+  >
+    <h3>No teams available</h3>
+    <p>Create or join a team to start managing projects.</p>
+  </div>
+
+  <!-- Loading Projects -->
+  <div
+    class="state-message"
+    *ngIf="!isLoadingTeams && isLoadingProjects"
+  >
+    Loading projects...
+  </div>
+
+  <!-- No Projects -->
+  <div
+    class="empty-state"
+    *ngIf="
+      !isLoadingTeams &&
+      !isLoadingProjects &&
+      !errorMessage &&
+      teams.length > 0 &&
+      projects.length === 0
+    "
+  >
+    <h3>No projects found</h3>
+    <p>This team doesn't have any projects yet.</p>
+  </div>
+
+  <!-- Project Cards -->
+  <div
+    class="projects-grid"
+    *ngIf="
+      !isLoadingTeams &&
+      !isLoadingProjects &&
+      !errorMessage &&
+      projects.length > 0
+    "
+  >
+
+    <div class="project-card" *ngFor="let project of projects">
+
+      <div class="project-card-header">
+        <span class="project-id">
+          Project #{{ project.id }}
+        </span>
+
+      </div>
+
+      <div class="project-card-body">
+        <h3>{{ project.name }}</h3>
+
+        <p>
+          {{ project.description || 'No description provided.' }}
+        </p>
+
+        <div class="project-meta">
+          <span>
+            Deadline:
+            {{
+              project.deadline
+                ? (project.deadline | date:'mediumDate')
+                : 'Not set'
+            }}
+          </span>
+        </div>
+      </div>
+
+      <div class="project-card-footer">
+        <button (click)="openProject(project)">
+          View Details →
+        </button>
+      </div>
+
+    </div>
+
+  </div>
+
+</div>

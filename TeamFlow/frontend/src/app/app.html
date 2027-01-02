@@ -1,0 +1,42 @@
+
+@if (showWorkspace) {
+  <div class="app-layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-icon">T</div>
+        <span>TeamFlow</span>
+      </div>
+
+      <div class="workspace-label">WORKSPACE</div>
+
+      <nav class="navigation">
+        <a routerLink="/dashboard" routerLinkActive="active"> Dashboard</a>
+        <a routerLink="/teams" routerLinkActive="active"> My Teams</a>
+        <a routerLink="/projects" routerLinkActive="active"> Projects</a>
+        <a routerLink="/tasks" routerLinkActive="active"> Tasks</a>
+        <a routerLink="/activity-logs" routerLinkActive="active"> Activity Logs</a>
+        <a routerLink="/notifications" routerLinkActive="active"> Notifications</a>
+        <a routerLink="/profile" routerLinkActive="active"> My Profile</a>
+      </nav>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar">
+        <div>
+          <h2>Team Workspace</h2>
+          <p>Manage your work and collaborate with your team.</p>
+        </div>
+        <div class="topbar-actions">
+          <button class="notification-button">♧</button>
+          <div class="user-avatar">U</div>
+        </div>
+      </header>
+
+      <section class="page-content">
+        <router-outlet />
+      </section>
+    </main>
+  </div>
+} @else {
+  <router-outlet />
+}

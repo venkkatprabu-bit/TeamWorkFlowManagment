@@ -1,0 +1,79 @@
+<a class="back-link" routerLink="/dashboard">← Back to Dashboard</a>
+
+<section class="project-details-page">
+  <p *ngIf="isLoading" class="status-message">Loading project details...</p>
+
+  <p *ngIf="errorMessage" class="error-message">{{ errorMessage }}</p>
+
+  <ng-container *ngIf="project && !isLoading">
+    <header class="details-header">
+      <div>
+        <p class="eyebrow">{{ teamName }}</p>
+        <h1>{{ project.name }}</h1>
+      </div>
+
+      <div class="details-actions" *ngIf="canManageProject">
+        <button type="button" class="edit-button" (click)="startEditing()" [disabled]="isEditing">
+          Edit Project
+        </button>
+        <button type="button" class="delete-button" (click)="deleteProject()" [disabled]="isDeleting">
+          {{ isDeleting ? 'Deleting...' : 'Delete Project' }}
+        </button>
+      </div>
+    </header>
+
+    <p *ngIf="successMessage" class="success-message">{{ successMessage }}</p>
+
+    <form *ngIf="isEditing" class="project-edit-form" #projectForm="ngForm" (ngSubmit)="saveProject()">
+      <h2>Edit Project</h2>
+
+      <div class="form-group">
+        <label for="editProjectName">Project Name</label>
+        <input id="editProjectName" name="name" type="text" [(ngModel)]="editName" required />
+      </div>
+
+      <div class="form-group">
+        <label for="editProjectDescription">Description</label>
+        <textarea id="editProjectDescription" name="description" rows="4" [(ngModel)]="editDescription"></textarea>
+      </div>
+
+      <div class="form-group">
+        <label for="editProjectDeadline">Deadline</label>
+        <input id="editProjectDeadline" name="deadline" type="date" [(ngModel)]="editDeadline" />
+      </div>
+
+      <p *ngIf="editError" class="error-message">{{ editError }}</p>
+
+      <div class="form-actions">
+        <button type="submit" class="primary-button" [disabled]="projectForm.invalid || isSaving">
+          {{ isSaving ? 'Saving...' : 'Save Changes' }}
+        </button>
+        <button type="button" class="secondary-button" (click)="cancelEditing()" [disabled]="isSaving">
+          Cancel
+        </button>
+      </div>
+    </form>
+
+    <article class="project-information" *ngIf="!isEditing">
+      <div class="detail-item">
+        <h2>Description</h2>
+        <p>{{ project.description || 'No description provided.' }}</p>
+      </div>
+
+      <div class="detail-grid">
+        <div class="detail-item">
+          <h2>Deadline</h2>
+          <p>{{ project.deadline ? (project.deadline | date:'dd MMM yyyy') : 'No deadline set' }}</p>
+        </div>
+        <div class="detail-item">
+          <h2>Created</h2>
+          <p>{{ project.created_at | date:'dd MMM yyyy, h:mm a' }}</p>
+        </div>
+        <div class="detail-item">
+          <h2>Team</h2>
+          <p>{{ teamName }}</p>
+        </div>
+      </div>
+    </article>
+  </ng-container>
+</section>

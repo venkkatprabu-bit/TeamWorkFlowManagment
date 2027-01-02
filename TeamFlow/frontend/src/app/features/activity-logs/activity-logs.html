@@ -1,0 +1,126 @@
+
+<div class="activity-page">
+
+  <!-- Page Header -->
+  <div class="page-header">
+    <div>
+      <h1>Activity Logs</h1>
+      <p>Track actions and changes across your teams.</p>
+    </div>
+
+    <span class="activity-count">
+      {{ activities.length }} Activities
+    </span>
+  </div>
+
+  <!-- Team Filter -->
+  <div class="filter-section">
+    <label for="teamFilter">Select Team</label>
+
+    <select
+      id="teamFilter"
+      [value]="selectedTeamId ?? ''"
+      (change)="onTeamChange($event)"
+      [disabled]="isLoadingTeams || teams.length === 0"
+    >
+      <option value="" disabled>Select a team</option>
+
+      <option
+        *ngFor="let team of teams"
+        [value]="team.id"
+      >
+        {{ team.name }}
+      </option>
+    </select>
+  </div>
+
+  <!-- Loading Teams -->
+  <div class="state-message" *ngIf="isLoadingTeams">
+    Loading your teams...
+  </div>
+
+  <!-- Error -->
+  <div class="error-message" *ngIf="errorMessage">
+    {{ errorMessage }}
+  </div>
+
+  <!-- No Teams -->
+  <div
+    class="empty-state"
+    *ngIf="!isLoadingTeams && !errorMessage && teams.length === 0"
+  >
+    <h3>No teams available</h3>
+    <p>Join or create a team to view its activity.</p>
+  </div>
+
+  <!-- Loading Activities -->
+  <div
+    class="state-message"
+    *ngIf="!isLoadingTeams && isLoadingActivities"
+  >
+    Loading activities...
+  </div>
+
+  <!-- Empty Activities -->
+  <div
+    class="empty-state"
+    *ngIf="
+      !isLoadingTeams &&
+      !isLoadingActivities &&
+      !errorMessage &&
+      teams.length > 0 &&
+      activities.length === 0
+    "
+  >
+    <h3>No activity yet</h3>
+    <p>Activities will appear here when your team performs actions.</p>
+  </div>
+
+  <!-- Activity Timeline -->
+  <div
+    class="activity-list"
+    *ngIf="
+      !isLoadingTeams &&
+      !isLoadingActivities &&
+      !errorMessage &&
+      activities.length > 0
+    "
+  >
+
+    <div class="activity-card" *ngFor="let activity of activities">
+
+      <div class="activity-avatar">
+        {{ activity.user_name.charAt(0).toUpperCase() }}
+      </div>
+
+      <div class="activity-content">
+
+        <div class="activity-top">
+          <strong>{{ activity.user_name }}</strong>
+
+          <span class="activity-date">
+            {{ activity.created_at | date:'medium' }}
+          </span>
+        </div>
+
+        <p class="activity-description">
+          {{ activity.action }}
+        </p>
+
+        <div class="activity-meta">
+          <span class="project-label">
+            {{ activity.project_name }}
+          </span>
+
+          <span *ngIf="activity.task_id !== null" class="task-label">
+            Task #{{ activity.task_id }}
+          </span>
+        </div>
+
+      </div>
+
+    </div>
+
+  </div>
+
+</div>

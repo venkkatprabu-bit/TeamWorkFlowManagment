@@ -1,0 +1,77 @@
+<a class="back-link" routerLink="/tasks">← Back to Tasks</a>
+
+<section class="task-details-page">
+  <p *ngIf="isLoading" class="state-message">Loading task details...</p>
+  <p *ngIf="errorMessage" class="error-message">{{ errorMessage }}</p>
+
+  <ng-container *ngIf="task && !isLoading">
+    <header class="details-header">
+      <div>
+        <p class="eyebrow">{{ team?.name || 'Team #' + teamId }} · {{ project?.name || 'Project #' + projectId }}</p>
+        <h1>{{ task.title }}</h1>
+      </div>
+      <div class="details-actions" *ngIf="canManage">
+        <button type="button" class="primary-button" (click)="startEditing()" [disabled]="isEditing">Edit Task</button>
+        <button type="button" class="delete-button" (click)="deleteTask()" [disabled]="isDeleting">{{ isDeleting ? 'Deleting...' : 'Delete Task' }}</button>
+      </div>
+    </header>
+
+    <p *ngIf="successMessage" class="success-message">{{ successMessage }}</p>
+
+    <form *ngIf="isEditing" class="task-edit-form" #taskForm="ngForm" (ngSubmit)="saveTask()">
+      <h2>Edit Task</h2>
+      <label>Task title
+        <input name="title" type="text" [(ngModel)]="title" required maxlength="200" />
+      </label>
+      <label>Description
+        <textarea name="description" rows="4" [(ngModel)]="description"></textarea>
+      </label>
+      <div class="edit-grid">
+        <label>Assigned member
+          <select name="assignedTo" [(ngModel)]="assignedTo">
+            <option [ngValue]="null">Unassigned</option>
+            <option *ngFor="let member of members" [ngValue]="member.id">{{ member.name }}</option>
+          </select>
+        </label>
+        <label>Status
+          <select name="status" [(ngModel)]="status">
+            <option value="todo">To Do</option>
+            <option value="in_progress">In Progress</option>
+            <option value="done">Completed</option>
+          </select>
+        </label>
+        <label>Priority
+          <select name="priority" [(ngModel)]="priority">
+            <option value="low">Low</option>
+            <option value="medium">Medium</option>
+            <option value="high">High</option>
+          </select>
+        </label>
+        <label>Deadline
+          <input name="dueDate" type="date" [(ngModel)]="dueDate" />
+        </label>
+      </div>
+      <p *ngIf="editError" class="error-message">{{ editError }}</p>
+      <div class="form-actions">
+        <button type="submit" class="primary-button" [disabled]="taskForm.invalid || isSaving">{{ isSaving ? 'Saving...' : 'Save Changes' }}</button>
+        <button type="button" class="secondary-button" (click)="cancelEditing()" [disabled]="isSaving">Cancel</button>
+      </div>
+    </form>
+
+    <article class="task-information" *ngIf="!isEditing">
+      <section class="description-block">
+        <h2>Description</h2>
+        <p>{{ task.description || 'No description provided.' }}</p>
+      </section>
+      <div class="details-grid">
+        <div><h2>Status</h2><span class="status-badge" [ngClass]="'status-' + task.status">{{ task.status === 'todo' ? 'To Do' : task.status === 'in_progress' ? 'In Progress' : 'Completed' }}</span></div>
+        <div><h2>Priority</h2><span class="priority-badge" [ngClass]="'priority-' + task.priority">{{ task.priority }}</span></div>
+        <div><h2>Assigned member</h2><p>{{ task.assigned_user_name || 'Unassigned' }}</p><small *ngIf="task.assigned_user_email">{{ task.assigned_user_email }}</small></div>
+        <div><h2>Project</h2><p>{{ project?.name || 'Project #' + projectId }}</p></div>
+        <div><h2>Team</h2><p>{{ team?.name || 'Team #' + teamId }}</p></div>
+        <div><h2>Deadline</h2><p>{{ task.due_date ? (task.due_date | date:'mediumDate') : 'Not set' }}</p></div>
+        <div><h2>Created</h2><p>{{ task.created_at | date:'medium' }}</p></div>
+      </div>
+    </article>
+  </ng-container>
+</section>
