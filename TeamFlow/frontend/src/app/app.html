@@ -34,14 +34,52 @@
           <p>Manage your work and collaborate with your team.</p>
         </div>
         <div class="topbar-actions">
-          <button class="notification-button">♧</button>
-          <div class="user-avatar">U</div>
+          <button
+            class="notification-button"
+            routerLink="/notifications"
+            aria-label="View notifications"
+            title="Notifications"
+          >
+            🔔
+
+            @if (unreadCount > 0) {
+              <span class="notification-badge">
+                {{ unreadCount > 99 ? '99+' : unreadCount }}
+              </span>
+            }
+          </button>
         </div>
       </header>
 
       <section class="page-content">
         <router-outlet />
       </section>
+      <nav class="mobile-navigation">
+        <a routerLink="/dashboard" routerLinkActive="active">
+          <span class="nav-icon">⌂</span>
+          <span>Home</span>
+        </a>
+
+        <a routerLink="/teams" routerLinkActive="active">
+          <span class="nav-icon">♧</span>
+          <span>Teams</span>
+        </a>
+
+        <a routerLink="/projects" routerLinkActive="active">
+          <span class="nav-icon">▤</span>
+          <span>Projects</span>
+        </a>
+
+        <a routerLink="/tasks" routerLinkActive="active">
+          <span class="nav-icon">✓</span>
+          <span>Tasks</span>
+        </a>
+
+        <a routerLink="/profile" routerLinkActive="active">
+          <span class="nav-icon">◉</span>
+          <span>Profile</span>
+        </a>
+      </nav>
     </main>
   </div>
 } @else {

@@ -1,13 +1,12 @@
 import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
-import { Teams, Team, TeamDashboard, TeamMembersResponse, TeamMember,Project } from '../../core/services/teams';
+import { Teams, Team, TeamDashboard, TeamMember } from '../../core/services/teams';
 
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.css',
 })
@@ -32,21 +31,9 @@ export class Dashboard implements OnInit {
   newMemberUserId: number | null = null;
   newMemberRole = 'member';
 
-  teamProjects: Project[] = [];
-  isLoadingProjects = false;
-  projectsError = '';
-  showCreateProjectForm = false;
-
-  newProjectName = '';
-  newProjectDescription = '';
-  newProjectDeadline = '';
-
-  isCreatingProject = false;
-  projectFeedback = '';
   constructor(private teamsService: Teams,private cdr: ChangeDetectorRef) {}
 
   ngOnInit(): void {
-    this.projectFeedback = window.history.state?.projectFeedback || '';
     this.loadMyTeams();
   }
 
@@ -68,7 +55,6 @@ export class Dashboard implements OnInit {
         this.selectedTeamId = this.teams[0].id;
         this.loadTeamMembers(this.selectedTeamId);
         this.loadTeamDashboard(this.selectedTeamId);
-        this.loadTeamProjects(this.selectedTeamId);
       } else {
         this.selectedTeamId = null;
         this.dashboardStats = null;
@@ -98,7 +84,6 @@ export class Dashboard implements OnInit {
 
     onTeamChange(teamId: number): void {
     this.selectedTeamId = Number(teamId);
-    this.loadTeamProjects(this.selectedTeamId);
     this.loadTeamDashboard(this.selectedTeamId);
     this.loadTeamMembers(this.selectedTeamId);
   }
@@ -249,79 +234,6 @@ removeMember(member: TeamMember): void {
       this.membersError =
         error.error?.message || 'Unable to remove team member.';
 
-      this.cdr.markForCheck();
-    }
-  });
-}
-  loadTeamProjects(teamId: number): void {
-  this.isLoadingProjects = true;
-  this.projectsError = '';
-
-  this.teamsService.getTeamProjects(teamId).subscribe({
-    next: (response) => {
-      this.teamProjects = response.projects;
-
-      this.isLoadingProjects = false;
-      this.cdr.markForCheck();
-    },
-    error: (error) => {
-      console.error('Team projects error:', error);
-
-      this.projectsError =
-        error.error?.message || 'Unable to load projects.';
-
-      this.isLoadingProjects = false;
-      this.cdr.markForCheck();
-    }
-  });
-}
-
-createProject(): void {
-  if (!this.selectedTeamId) {
-    this.projectsError = 'Please select a team.';
-    return;
-  }
-
-  if (!this.newProjectName.trim()) {
-    this.projectsError = 'Project name is required.';
-    return;
-  }
-
-  this.isCreatingProject = true;
-  this.projectsError = '';
-
-  const projectData = {
-    name: this.newProjectName.trim(),
-    description: this.newProjectDescription.trim(),
-    deadline: this.newProjectDeadline
-  };
-
-  this.teamsService.createProject(
-    this.selectedTeamId,
-    projectData
-  ).subscribe({
-    next: (response) => {
-      console.log(response.message);
-
-      this.newProjectName = '';
-      this.newProjectDescription = '';
-      this.newProjectDeadline = '';
-
-      this.showCreateProjectForm = false;
-      this.isCreatingProject = false;
-
-      this.loadTeamProjects(this.selectedTeamId!);
-      this.loadTeamDashboard(this.selectedTeamId!);
-
-      this.cdr.markForCheck();
-    },
-    error: (error) => {
-      console.error('Create project error:', error);
-
-      this.projectsError =
-        error.error?.message || 'Unable to create project.';
-
-      this.isCreatingProject = false;
       this.cdr.markForCheck();
     }
   });
