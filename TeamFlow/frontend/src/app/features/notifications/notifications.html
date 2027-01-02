@@ -16,6 +16,16 @@
         {{ unreadCount }} Unread
       </span>
     </div>
+
+    @if (unreadCount > 0) {
+      <button
+        type="button"
+        class="mark-all-button"
+        (click)="markAllAsRead()"
+      >
+        Mark All as Read
+      </button>
+    }
   </div>
 
   <!-- Loading -->
@@ -77,6 +87,26 @@
               <span>
                 {{ notification.created_at | date:'medium' }}
               </span>
+            </div>
+
+            <div class="notification-actions">
+              @if (!notification.is_read) {
+                <button
+                  type="button"
+                  class="mark-read-button"
+                  (click)="markAsRead(notification)"
+                >
+                  Mark as Read
+                </button>
+              }
+
+              <button
+                type="button"
+                class="delete-button"
+                (click)="deleteNotification(notification)"
+              >
+                Delete
+              </button>
             </div>
 
           </div>

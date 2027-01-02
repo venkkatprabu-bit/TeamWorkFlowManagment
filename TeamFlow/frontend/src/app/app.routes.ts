@@ -11,50 +11,67 @@ import { Tasks } from './features/tasks/tasks';
 import { TaskDetails } from './features/tasks/task-details';
 import { ActivityLogs } from './features/activity-logs/activity-logs';
 import { Notifications } from './features/notifications/notifications';
+import { Profile } from './features/profile/profile';
+import { authGuard } from './core/guards/auth-guard';
+import { guestGuard } from './core/guards/guest';
 export const routes: Routes = [
   {
     path: 'login',
-    component: Login
+    component: Login,
+    canActivate: [guestGuard]
   },
   {
-  path: 'register',
-  component: Register
+    path: 'register',
+    component: Register,
+    canActivate: [guestGuard]
+  },
+  { path: 'dashboard', 
+    component: Dashboard, 
+    canActivate: [authGuard] },
+  {
+    path: 'teams',
+    component: Teams,
+    canActivate: [authGuard] 
   },
   {
-    path: 'dashboard',
-    component: Dashboard
+    path: 'projects',
+    component: Projects,
+    canActivate: [authGuard] 
   },
   {
-  path: 'teams',
-  component: Teams
+    path: 'activity-logs',
+    component: ActivityLogs,
+    canActivate: [authGuard] 
   },
   {
-  path: 'projects',
-  component: Projects
+    path: 'notifications',
+    component: Notifications,
+    canActivate: [authGuard] 
   },
   {
-  path: 'activity-logs',
-  component: ActivityLogs
-  },
-  {
-  path: 'notifications',
-  component: Notifications
+  path: 'profile',
+  component: Profile,
+  canActivate: [authGuard] 
   },
   {
     path: 'tasks',
-    component: Tasks
+    component: Tasks,
+    canActivate: [authGuard] 
   },
   {
     path: 'teams/:teamId/projects/:projectId/tasks',
-    component: Tasks
+    component: Tasks,
+    canActivate: [authGuard] 
   },
   {
     path: 'teams/:teamId/projects/:projectId/tasks/:taskId',
-    component: TaskDetails
+    component: TaskDetails,
+    canActivate: [authGuard] 
   },
   {
     path: 'teams/:teamId/projects/:projectId',
-    component: ProjectDetails
+    component: ProjectDetails,
+    canActivate: [authGuard] 
   },
   {
     path: '',

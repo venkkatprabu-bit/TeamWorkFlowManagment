@@ -34,4 +34,31 @@ export class NotificationsService {
   getNotifications(): Observable<NotificationsResponse> {
     return this.http.get<NotificationsResponse>(this.apiUrl);
   }
+
+  getUnreadCount(): Observable<{ unread_count: number }> {
+    return this.http.get<{ unread_count: number }>(
+      `${this.apiUrl}/unread-count`
+    );
+  }
+
+  markAsRead(notificationId: number): Observable<any> {
+    return this.http.put(
+      `${this.apiUrl}/${notificationId}/read`,
+      {}
+    );
+  }
+
+  markAllAsRead(): Observable<any> {
+    return this.http.put(
+      `${this.apiUrl}/read-all`,
+      {}
+    );
+  }
+
+  deleteNotification(notificationId: number): Observable<any> {
+    return this.http.delete(
+      `${this.apiUrl}/${notificationId}`
+    );
+  }
+
 }

@@ -1,55 +1,124 @@
 
 <div class="login-container">
 
-  <div class="login-card">
+  <!-- Left branding panel -->
+  <section class="branding-panel">
 
     <div class="brand">
       <div class="brand-icon">T</div>
       <h1>TeamFlow</h1>
     </div>
 
-    <h2>Welcome back</h2>
-    <p class="subtitle">Sign in to continue to your workspace.</p>
+    <div class="branding-content">
+      <span class="eyebrow">YOUR TEAM WORKSPACE</span>
 
-    <form (ngSubmit)="onLogin()">
+      <h2>
+        Great work happens
+        <span>together.</span>
+      </h2>
 
-      <div class="form-group">
-        <label for="email">Email address</label>
-        <input
-          id="email"
-          type="email"
-          name="email"
-          [(ngModel)]="email"
-          placeholder="Enter your email"
-          required
-        />
-      </div>
-
-      <div class="form-group">
-        <label for="password">Password</label>
-        <input
-          id="password"
-          type="password"
-          name="password"
-          [(ngModel)]="password"
-          placeholder="Enter your password"
-          required
-        />
-      </div>
-        <p class="register-link">
-        Don't have an account?
-        <a routerLink="/register">Create an account</a>
-        </p>
-      <p class="error-message" *ngIf="errorMessage">
-        {{ errorMessage }}
+      <p>
+        Organize projects, manage tasks and collaborate
+        with your team — all in one place.
       </p>
 
-      <button type="submit" [disabled]="isLoading">
-        {{ isLoading ? 'Signing in...' : 'Sign in' }}
-      </button>
+      <div class="feature-list">
+        <div class="feature-item">
+          <span class="feature-check">✓</span>
+          Manage projects effortlessly
+        </div>
 
-    </form>
+        <div class="feature-item">
+          <span class="feature-check">✓</span>
+          Keep your team connected
+        </div>
 
-  </div>
+        <div class="feature-item">
+          <span class="feature-check">✓</span>
+          Track progress in real time
+        </div>
+      </div>
+    </div>
+
+    <div class="branding-footer">
+      Plan better. Work smarter. Deliver together.
+    </div>
+
+  </section>
+
+  <!-- Right login panel -->
+  <section class="login-panel">
+
+    <div class="login-card">
+
+      <div class="mobile-brand">
+        <div class="brand-icon">T</div>
+        <h1>TeamFlow</h1>
+      </div>
+
+      <div class="login-heading">
+        <span class="welcome-label">WELCOME BACK</span>
+        <h2>Sign in to your account</h2>
+        <p>Enter your credentials to access your workspace.</p>
+      </div>
+
+      <form (ngSubmit)="onLogin()">
+
+        <div class="form-group">
+          <label for="email">Email address</label>
+
+          <input
+            id="email"
+            type="email"
+            name="email"
+            [(ngModel)]="email"
+            placeholder="you@example.com"
+            autocomplete="username"
+            required
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="password">Password</label>
+
+          <input
+            id="password"
+            type="password"
+            name="password"
+            [(ngModel)]="password"
+            placeholder="Enter your password"
+            autocomplete="current-password"
+            required
+          />
+        </div>
+
+        @if (errorMessage) {
+          <div class="error-message">
+            {{ errorMessage }}
+          </div>
+        }
+
+        <button
+          type="submit"
+          class="login-button"
+          [disabled]="isLoading"
+        >
+          {{ isLoading ? 'Signing in...' : 'Sign in to TeamFlow' }}
+        </button>
+
+      </form>
+
+      <div class="register-link">
+        Don't have an account?
+        <a routerLink="/register">Create an account</a>
+      </div>
+
+      <div class="login-footer">
+        © 2027 TeamFlow. All rights reserved.
+      </div>
+
+    </div>
+
+  </section>
 
 </div>

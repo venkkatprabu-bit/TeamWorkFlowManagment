@@ -57,4 +57,67 @@ export class Notifications implements OnInit {
     ).length;
   }
 
+  markAsRead(notification: Notification): void {
+    if (notification.is_read) return;
+
+    this.notificationsService.markAsRead(notification.id).subscribe({
+      next: () => {
+        notification.is_read = true;
+        this.cdr.markForCheck();
+      },
+      error: (error) => {
+        console.error('Mark as read error:', error);
+        this.errorMessage =
+          error.error?.message || 'Unable to mark notification as read.';
+        this.cdr.markForCheck();
+      }
+    });
+  }
+
+  markAllAsRead(): void {
+    if (this.unreadCount === 0) return;
+
+    this.notificationsService.markAllAsRead().subscribe({
+      next: () => {
+        this.notifications = this.notifications.map(notification => ({
+          ...notification,
+          is_read: true
+        }));
+
+        this.cdr.markForCheck();
+      },
+      error: (error) => {
+        console.error('Mark all as read error:', error);
+        this.errorMessage =
+          error.error?.message || 'Unable to mark all notifications as read.';
+        this.cdr.markForCheck();
+      }
+    });
+  }
+
+  deleteNotification(notification: Notification): void {
+    const confirmed = window.confirm(
+      'Are you sure you want to delete this notification?'
+    );
+
+    if (!confirmed) return;
+
+    this.notificationsService.deleteNotification(notification.id).subscribe({
+      next: () => {
+        this.notifications = this.notifications.filter(
+          item => item.id !== notification.id
+        );
+
+        this.cdr.markForCheck();
+      },
+      error: (error) => {
+        console.error('Delete notification error:', error);
+        this.errorMessage =
+          error.error?.message || 'Unable to delete notification.';
+        this.cdr.markForCheck();
+      }
+    });
+  }
+
+
 }

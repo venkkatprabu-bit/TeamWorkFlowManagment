@@ -46,6 +46,29 @@
   color: #be123c;
 }
 
+.mark-all-button,
+.mark-read-button,
+.delete-button {
+  border: 0;
+  border-radius: 8px;
+  padding: 9px 13px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.mark-all-button,
+.mark-read-button {
+  color: #fff;
+  background: #e11d48;
+}
+
+.delete-button {
+  color: #be123c;
+  background: #fff1f2;
+}
+
 .notifications-list {
   display: flex;
   flex-direction: column;
@@ -143,6 +166,13 @@
   font-weight: 600;
 }
 
+.notification-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
 .state-message,
 .empty-state {
   padding: 50px 20px;
@@ -177,5 +207,60 @@
 
   .notification-card {
     padding: 14px;
+  }
+}
+.mark-all-button,
+.mark-read-button,
+.delete-button {
+  padding: 8px 14px;
+  border: none;
+  border-radius: 7px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+  transition: 0.2s ease;
+}
+
+.mark-all-button {
+  background: #e11d48;
+  color: white;
+}
+
+.mark-all-button:hover {
+  background: #be123c;
+}
+
+.notification-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.mark-read-button {
+  background: #ffe4e6;
+  color: #be123c;
+}
+
+.mark-read-button:hover {
+  background: #fecdd3;
+}
+
+.delete-button {
+  background: #f3f3f3;
+  color: #666;
+}
+
+.delete-button:hover {
+  background: #fee2e2;
+  color: #be123c;
+}
+
+@media (max-width: 650px) {
+  .page-header {
+    flex-wrap: wrap;
+  }
+
+  .notification-actions {
+    flex-wrap: wrap;
   }
 }

@@ -1,0 +1,183 @@
+
+<div class="profile-page">
+
+  <div class="page-header">
+    <h1>My Profile</h1>
+    <p>Manage your personal information and account settings.</p>
+  </div>
+
+  @if (isLoading) {
+    <div class="state-message">
+      Loading profile...
+    </div>
+  }
+
+  @if (errorMessage) {
+    <div class="error-message">
+      {{ errorMessage }}
+    </div>
+  }
+
+  @if (successMessage) {
+    <div class="success-message">
+      {{ successMessage }}
+    </div>
+  }
+
+  @if (!isLoading && user) {
+
+    <div class="profile-card">
+
+      <div class="profile-heading">
+        <div class="profile-avatar">
+          {{ user.name.charAt(0).toUpperCase() }}
+        </div>
+
+        <div>
+          <h2>{{ user.name }}</h2>
+          <p>{{ user.email }}</p>
+        </div>
+      </div>
+
+      <div class="section-divider"></div>
+
+      <h3>Personal Information</h3>
+
+      <form (ngSubmit)="updateProfile()">
+
+        <div class="form-group">
+          <label for="name">Full Name</label>
+          <input
+            id="name"
+            type="text"
+            name="name"
+            [(ngModel)]="user.name"
+            required
+            minlength="2"
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="email">Email Address</label>
+          <input
+            id="email"
+            type="email"
+            name="email"
+            [(ngModel)]="user.email"
+            required
+          />
+        </div>
+
+        <div class="form-group">
+          <label>Account Created</label>
+          <input
+            type="text"
+            [value]="user.created_at | date:'longDate'"
+            readonly
+          />
+        </div>
+
+        <div class="form-actions">
+          <button
+            type="submit"
+            [disabled]="isSaving"
+          >
+            {{ isSaving ? 'Saving...' : 'Save Changes' }}
+          </button>
+        </div>
+
+      </form>
+
+    </div>
+
+  }
+
+</div>
+
+<div class="profile-card password-card">
+
+  <h3>Change Password</h3>
+
+  @if (passwordError) {
+    <div class="error-message">
+      {{ passwordError }}
+    </div>
+  }
+
+  @if (passwordSuccess) {
+    <div class="success-message">
+      {{ passwordSuccess }}
+    </div>
+  }
+
+  <form (ngSubmit)="changePassword()">
+
+    <div class="form-group">
+      <label for="currentPassword">Current Password</label>
+      <input
+        id="currentPassword"
+        type="password"
+        name="currentPassword"
+        [(ngModel)]="currentPassword"
+        required
+      />
+    </div>
+
+    <div class="form-group">
+      <label for="newPassword">New Password</label>
+      <input
+        id="newPassword"
+        type="password"
+        name="newPassword"
+        [(ngModel)]="newPassword"
+        minlength="8"
+        required
+      />
+      <small>Minimum 8 characters.</small>
+    </div>
+
+    <div class="form-group">
+      <label for="confirmPassword">Confirm New Password</label>
+      <input
+        id="confirmPassword"
+        type="password"
+        name="confirmPassword"
+        [(ngModel)]="confirmPassword"
+        required
+      />
+    </div>
+
+    <div class="form-actions">
+      <button
+        type="submit"
+        [disabled]="isChangingPassword"
+      >
+        {{ isChangingPassword ? 'Changing...' : 'Change Password' }}
+      </button>
+    </div>
+
+  </form>
+
+</div>
+<!-- Account Actions -->
+<div class="profile-card account-actions-card">
+
+  <h3>Account Actions</h3>
+
+  <div class="account-action">
+    <div>
+      <h4>Logout</h4>
+      <p>Sign out of your TeamFlow account on this device.</p>
+    </div>
+
+    <button
+      type="button"
+      class="logout-button"
+      (click)="logout()"
+    >
+      <span>↪</span>
+      Logout
+    </button>
+  </div>
+
+</div>

@@ -8,6 +8,7 @@ import {
   NavigationEnd
 } from '@angular/router';
 import { filter } from 'rxjs';
+import { Auth } from './core/services/auth';
 
 @Component({
   selector: 'app-root',
@@ -23,7 +24,7 @@ export class App {
 
   showWorkspace = false;
 
-  constructor(private router: Router) {
+  constructor(private router: Router,private authService: Auth) {
     this.router.events
       .pipe(
         filter(event => event instanceof NavigationEnd)
@@ -38,5 +39,10 @@ export class App {
           this.router.url.startsWith('/notifications') ||
           this.router.url.startsWith('/profile');
       });
+  }
+  logout(): void {
+  this.authService.logout();
+  this.showWorkspace = false;
+  this.router.navigate(['/login']);
   }
 }
